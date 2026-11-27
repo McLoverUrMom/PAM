@@ -37,6 +37,33 @@ void main() {
     expect(find.text('Вечер живой музыки'), findsNothing);
   });
 
+  testWidgets('navigation opens tickets, profile and selected event details', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+
+    await tester.tap(find.text('Билеты'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketsScreen), findsOneWidget);
+    expect(find.text('Мои билеты'), findsOneWidget);
+
+    await tester.tap(find.text('Профиль'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthScreen), findsOneWidget);
+
+    await tester.tap(find.text('Афиша'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(EventCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(find.text('Вечер живой музыки'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsNothing);
+    expect(find.byType(EventCard), findsWidgets);
+  });
+
   testWidgets('detail and tickets screens render mock data', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: EventDetailsScreen(event: mockEvents.first)),
@@ -68,7 +95,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const EventHubApp());
-    await tester.tap(find.byTooltip('Войти'));
+    await tester.tap(find.text('Профиль'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AuthScreen), findsOneWidget);
