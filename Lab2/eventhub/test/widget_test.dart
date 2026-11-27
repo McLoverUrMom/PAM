@@ -6,6 +6,8 @@ import 'package:eventhub/screens/event_details_screen.dart';
 import 'package:eventhub/screens/auth_screen.dart';
 import 'package:eventhub/screens/tickets_screen.dart';
 import 'package:eventhub/widgets/event_card.dart';
+import 'package:eventhub/widgets/event_info_tile.dart';
+import 'package:eventhub/widgets/ticket_card.dart';
 
 void main() {
   testWidgets('EventHub opens its start screen', (tester) async {
@@ -41,10 +43,25 @@ void main() {
     );
     expect(find.text('Вечер живой музыки'), findsOneWidget);
     expect(find.text('Описание'), findsOneWidget);
+    expect(find.byType(EventInfoTile), findsNWidgets(3));
 
     await tester.pumpWidget(const MaterialApp(home: TicketsScreen()));
     expect(find.text('Мои билеты'), findsOneWidget);
     expect(find.text('360 MDL'), findsOneWidget);
+    expect(find.byType(TicketCard), findsNWidgets(2));
+  });
+
+  testWidgets('detail widgets use the selected event data', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: EventDetailsScreen(event: mockEvents[3])),
+    );
+
+    expect(find.text('Фестиваль уличной еды'), findsOneWidget);
+    expect(
+      find.text('Площадь Великого Национального Собрания'),
+      findsOneWidget,
+    );
+    expect(find.text('Бесплатно'), findsOneWidget);
   });
 
   testWidgets('auth form validates input and stays in demo mode', (

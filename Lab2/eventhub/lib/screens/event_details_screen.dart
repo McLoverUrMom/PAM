@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/mock_data.dart';
+import '../widgets/event_info_tile.dart';
 
 /// Статический экран с подробной информацией о выбранном событии.
 class EventDetailsScreen extends StatelessWidget {
@@ -37,22 +38,20 @@ class EventDetailsScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.calendar_today),
-                  title: const Text('Дата и время'),
-                  subtitle: Text(event.dateLabel),
+                EventInfoTile(
+                  icon: Icons.calendar_today,
+                  label: 'Дата и время',
+                  value: event.dateLabel,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.location_on_outlined),
-                  title: const Text('Место'),
-                  subtitle: Text(event.venue),
+                EventInfoTile(
+                  icon: Icons.location_on_outlined,
+                  label: 'Место',
+                  value: event.venue,
                 ),
-                ListTile(
-                  leading: const Icon(Icons.confirmation_number_outlined),
-                  title: const Text('Вход'),
-                  subtitle: Text(
-                    event.price == 0 ? 'Бесплатно' : '${event.price} MDL',
-                  ),
+                EventInfoTile(
+                  icon: Icons.confirmation_number_outlined,
+                  label: 'Вход',
+                  value: event.price == 0 ? 'Бесплатно' : '${event.price} MDL',
                 ),
               ],
             ),
