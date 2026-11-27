@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eventhub/data/mock_data.dart';
 import 'package:eventhub/main.dart';
 import 'package:eventhub/screens/event_details_screen.dart';
+import 'package:eventhub/screens/auth_screen.dart';
 import 'package:eventhub/screens/tickets_screen.dart';
 import 'package:eventhub/widgets/event_card.dart';
 
@@ -44,5 +45,33 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TicketsScreen()));
     expect(find.text('Мои билеты'), findsOneWidget);
     expect(find.text('360 MDL'), findsOneWidget);
+  });
+
+  testWidgets('auth form validates input and stays in demo mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    await tester.tap(find.byTooltip('Войти'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
+    await tester.pump();
+    expect(find.text('Введите адрес электронной почты'), findsOneWidget);
+    expect(find.text('Введите пароль'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'user@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
+    await tester.pump();
+    expect(find.text('Демо: вход пока не подключён'), findsOneWidget);
+
+    await tester.tap(find.text('Нет аккаунта? Зарегистрироваться'));
+    await tester.pump();
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    expect(find.text('Создайте аккаунт'), findsOneWidget);
   });
 }

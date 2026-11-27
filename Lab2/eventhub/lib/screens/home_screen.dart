@@ -4,6 +4,7 @@ import '../data/app_info.dart';
 import '../data/mock_data.dart';
 import '../widgets/app_intro.dart';
 import '../widgets/event_card.dart';
+import 'auth_screen.dart';
 
 /// Главный экран с локальным списком и фильтром категорий.
 class HomeScreen extends StatefulWidget {
@@ -30,7 +31,19 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text(appName)),
+      appBar: AppBar(
+        title: const Text(appName),
+        actions: [
+          IconButton(
+            tooltip: 'Войти',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+            ),
+          ),
+        ],
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: visibleEvents.length + 1,

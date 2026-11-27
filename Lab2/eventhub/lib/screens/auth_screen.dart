@@ -1,0 +1,140 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Демонстрационная форма входа и регистрации без подключения к серверу.
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final formKey = GlobalKey<FormState>();
+  bool isRegistering = false;
+
+  String? validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Введите адрес электронной почты';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      return 'Введите корректный адрес';
+    }
+    return null;
+  }
+
+  String? validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Введите пароль';
+    if (value.length < 6) return 'Пароль должен содержать минимум 6 символов';
+    return null;
+  }
+
+  void submit() {
+    if (!formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isRegistering
+              ? 'Демо: регистрация пока не подключена'
+              : 'Демо: вход пока не подключён',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(isRegistering ? 'Регистрация' : 'Вход')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            shrinkWrap: true,
+            children: [
+              Icon(Icons.event_available, size: 64, color: colors.primary),
+              const SizedBox(height: 16),
+              Text(
+                isRegistering
+                    ? 'Создайте аккаунт'
+                    : 'Добро пожаловать в EventHub',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 24),
+              Form(
+                key: formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isRegistering) ...[
+                      TextFormField(
+                        decoration: const InputDecoration(
+                          labelText: 'Имя',
+                          prefixIcon: Icon(Icons.person_outline),
+                          border: OutlineInputBorder(),
+                        ),
+                        textCapitalization: TextCapitalization.words,
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Введите имя'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    TextFormField(
+                      decoration: const InputDecoration(
+                        labelText: 'Электронная почта',
+                        prefixIcon: Icon(Icons.mail_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      validator: validateEmail,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      decoration: const InputDecoration(
+                        labelText: 'Пароль',
+                        prefixIcon: Icon(Icons.lock_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                      obscureText: true,
+                      autofillHints: [
+                        isRegistering
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      validator: validatePassword,
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: submit,
+                      child: Text(
+                        isRegistering ? 'Зарегистрироваться' : 'Войти',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        isRegistering = !isRegistering;
+                        formKey.currentState?.reset();
+                      }),
+                      child: Text(
+                        isRegistering
+                            ? 'Уже есть аккаунт? Войти'
+                            : 'Нет аккаунта? Зарегистрироваться',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
