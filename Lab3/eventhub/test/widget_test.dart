@@ -83,9 +83,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PurchaseScreen), findsOneWidget);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+
     router.go('/events/7');
     await tester.pumpAndSettle();
     expect(find.text('Зимний книжный клуб'), findsOneWidget);
+    expect(find.text('Вечер живой музыки'), findsNothing);
+  });
+
+  testWidgets('direct event link resolves its id and tickets remain mock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events/7/buy');
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseScreen), findsOneWidget);
+    expect(find.text('Зимний книжный клуб'), findsOneWidget);
+
+    await tester.tap(find.text('Посмотреть мои билеты'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketsScreen), findsOneWidget);
+    expect(find.text('360 MDL'), findsOneWidget);
+
+    router.go('/events/999');
+    await tester.pumpAndSettle();
+    expect(find.text('Событие не найдено'), findsOneWidget);
   });
 
   testWidgets('category filter still works', (tester) async {

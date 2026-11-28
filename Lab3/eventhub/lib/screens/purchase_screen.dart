@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/mock_data.dart';
 
@@ -32,7 +33,13 @@ class PurchaseScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(event.price == 0 ? 'Бесплатно' : '${event.price} MDL'),
             const SizedBox(height: 24),
-            const Text('Выбор количества и подтверждение — задание 5.'),
+            const Text('Покупка билетов пока недоступна.'),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => context.go('/tickets'),
+              icon: const Icon(Icons.confirmation_number_outlined),
+              label: const Text('Посмотреть мои билеты'),
+            ),
           ],
         ),
       ),
