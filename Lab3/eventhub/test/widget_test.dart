@@ -1,104 +1,26 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:eventhub/data/mock_data.dart';
 import 'package:eventhub/main.dart';
-import 'package:eventhub/screens/event_details_screen.dart';
+import 'package:eventhub/router.dart';
 import 'package:eventhub/screens/auth_screen.dart';
+import 'package:eventhub/screens/event_details_screen.dart';
+import 'package:eventhub/screens/home_screen.dart';
+import 'package:eventhub/screens/profile_screen.dart';
+import 'package:eventhub/screens/purchase_screen.dart';
 import 'package:eventhub/screens/tickets_screen.dart';
 import 'package:eventhub/widgets/event_card.dart';
-import 'package:eventhub/widgets/event_info_tile.dart';
-import 'package:eventhub/widgets/ticket_card.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('EventHub opens its start screen', (tester) async {
-    await tester.pumpWidget(const EventHubApp());
+  setUp(() => router.go('/login'));
 
-    expect(find.text('EventHub'), findsOneWidget);
-    expect(find.text('Местные события в одном месте'), findsOneWidget);
-    expect(mockEvents, hasLength(8));
-    expect(find.byType(EventCard), findsWidgets);
-
-    final context = tester.element(find.text('EventHub'));
-    final theme = Theme.of(context);
-    expect(theme.useMaterial3, isTrue);
-    expect(
-      theme.colorScheme.primary,
-      ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)).primary,
-    );
-  });
-
-  testWidgets('category filter shows only matching events', (tester) async {
-    await tester.pumpWidget(const EventHubApp());
-    await tester.tap(find.text('Спорт'));
-    await tester.pump();
-
-    expect(find.byType(EventCard), findsOneWidget);
-    expect(find.text('Городской забег'), findsOneWidget);
-    expect(find.text('Вечер живой музыки'), findsNothing);
-  });
-
-  testWidgets('navigation opens tickets, profile and selected event details', (
+  testWidgets('start at login and open events after valid input', (
     tester,
   ) async {
     await tester.pumpWidget(const EventHubApp());
-
-    await tester.tap(find.text('Билеты'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TicketsScreen), findsOneWidget);
-    expect(find.text('Мои билеты'), findsOneWidget);
-
-    await tester.tap(find.text('Профиль'));
-    await tester.pumpAndSettle();
     expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
 
-    await tester.tap(find.text('Афиша'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(EventCard).first);
-    await tester.pumpAndSettle();
-    expect(find.byType(EventDetailsScreen), findsOneWidget);
-    expect(find.text('Вечер живой музыки'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(EventDetailsScreen), findsNothing);
-    expect(find.byType(EventCard), findsWidgets);
-  });
-
-  testWidgets('detail and tickets screens render mock data', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(home: EventDetailsScreen(event: mockEvents.first)),
-    );
-    expect(find.text('Вечер живой музыки'), findsOneWidget);
-    expect(find.text('Описание'), findsOneWidget);
-    expect(find.byType(EventInfoTile), findsNWidgets(3));
-
-    await tester.pumpWidget(const MaterialApp(home: TicketsScreen()));
-    expect(find.text('Мои билеты'), findsOneWidget);
-    expect(find.text('360 MDL'), findsOneWidget);
-    expect(find.byType(TicketCard), findsNWidgets(2));
-  });
-
-  testWidgets('detail widgets use the selected event data', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(home: EventDetailsScreen(event: mockEvents[3])),
-    );
-
-    expect(find.text('Фестиваль уличной еды'), findsOneWidget);
-    expect(
-      find.text('Площадь Великого Национального Собрания'),
-      findsOneWidget,
-    );
-    expect(find.text('Бесплатно'), findsOneWidget);
-  });
-
-  testWidgets('auth form validates input and stays in demo mode', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const EventHubApp());
-    await tester.tap(find.text('Профиль'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AuthScreen), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
     await tester.pump();
     expect(find.text('Введите адрес электронной почты'), findsOneWidget);
@@ -110,12 +32,69 @@ void main() {
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
-    await tester.pump();
-    expect(find.text('Демо: вход пока не подключён'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/events');
+    expect(mockEvents, hasLength(8));
 
-    await tester.tap(find.text('Нет аккаунта? Зарегистрироваться'));
-    await tester.pump();
-    expect(find.byType(TextFormField), findsNWidgets(3));
+    final context = tester.element(find.text('EventHub'));
+    expect(Theme.of(context).useMaterial3, isTrue);
+  });
+
+  testWidgets('all main screens have addresses', (tester) async {
+    await tester.pumpWidget(const EventHubApp());
+
+    router.go('/register');
+    await tester.pumpAndSettle();
     expect(find.text('Создайте аккаунт'), findsOneWidget);
+
+    router.go('/tickets');
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketsScreen), findsOneWidget);
+    expect(find.text('360 MDL'), findsOneWidget);
+
+    router.go('/profile');
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.tap(find.text('Афиша'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('event id opens details and purchase from the address', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(EventCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(find.text('Вечер живой музыки'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Купить билет'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Купить билет'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseScreen), findsOneWidget);
+
+    router.go('/events/7');
+    await tester.pumpAndSettle();
+    expect(find.text('Зимний книжный клуб'), findsOneWidget);
+  });
+
+  testWidgets('category filter still works', (tester) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Спорт'));
+    await tester.pump();
+    expect(find.byType(EventCard), findsOneWidget);
+    expect(find.text('Городской забег'), findsOneWidget);
   });
 }

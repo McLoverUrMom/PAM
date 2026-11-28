@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 /// Демонстрационная форма входа и регистрации без подключения к серверу.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.initiallyRegistering = false});
+
+  final bool initiallyRegistering;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -10,7 +13,13 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final formKey = GlobalKey<FormState>();
-  bool isRegistering = false;
+  late bool isRegistering;
+
+  @override
+  void initState() {
+    super.initState();
+    isRegistering = widget.initiallyRegistering;
+  }
 
   String? validateEmail(String? value) {
     final email = value?.trim() ?? '';
@@ -30,15 +39,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void submit() {
     if (!formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isRegistering
-              ? 'Демо: регистрация пока не подключена'
-              : 'Демо: вход пока не подключён',
-        ),
-      ),
-    );
+    context.go('/events');
   }
 
   @override
@@ -118,10 +119,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => setState(() {
-                        isRegistering = !isRegistering;
-                        formKey.currentState?.reset();
-                      }),
+                      onPressed: () =>
+                          context.go(isRegistering ? '/login' : '/register'),
                       child: Text(
                         isRegistering
                             ? 'Уже есть аккаунт? Войти'

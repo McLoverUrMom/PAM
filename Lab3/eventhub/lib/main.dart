@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_info.dart';
-import 'screens/main_navigation_screen.dart';
+import 'router.dart';
 
 void main() => runApp(const EventHubApp());
 
@@ -11,7 +11,7 @@ class EventHubApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: appName,
       theme: ThemeData(
         useMaterial3: true,
@@ -20,7 +20,7 @@ class EventHubApp extends StatelessWidget {
           titleLarge: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
-      home: const MainNavigationScreen(),
+      routerConfig: router,
     );
   }
 }

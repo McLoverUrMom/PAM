@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/app_info.dart';
 import '../data/mock_data.dart';
 import '../widgets/app_intro.dart';
 import '../widgets/event_card.dart';
-import 'event_details_screen.dart';
 
 /// Главный экран с локальным списком и фильтром категорий.
 class HomeScreen extends StatefulWidget {
@@ -31,7 +31,21 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text(appName)),
+      appBar: AppBar(
+        title: const Text(appName),
+        actions: [
+          IconButton(
+            tooltip: 'Мои билеты',
+            icon: const Icon(Icons.confirmation_number_outlined),
+            onPressed: () => context.go('/tickets'),
+          ),
+          IconButton(
+            tooltip: 'Профиль',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => context.go('/profile'),
+          ),
+        ],
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: visibleEvents.length + 1,
@@ -76,12 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final event = visibleEvents[index - 1];
           return EventCard(
             event: event,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => EventDetailsScreen(event: event),
-              ),
-            ),
+            onTap: () => context.push('/events/${event.id}'),
           );
         },
       ),

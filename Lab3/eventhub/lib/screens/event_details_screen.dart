@@ -1,16 +1,25 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/mock_data.dart';
 import '../widgets/event_info_tile.dart';
 
-/// Статический экран с подробной информацией о выбранном событии.
+/// Экран подробностей находит событие по id из адреса.
 class EventDetailsScreen extends StatelessWidget {
-  const EventDetailsScreen({super.key, required this.event});
+  const EventDetailsScreen({super.key, required this.id});
 
-  final Event event;
+  final int id;
 
   @override
   Widget build(BuildContext context) {
+    final matches = mockEvents.where((event) => event.id == id);
+    if (matches.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Событие не найдено')),
+        body: const Center(child: Text('Проверьте адрес события')),
+      );
+    }
+    final event = matches.first;
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -60,6 +69,12 @@ class EventDetailsScreen extends StatelessWidget {
           Text('Описание', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(event.description),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => context.push('/events/$id/buy'),
+            icon: const Icon(Icons.shopping_bag_outlined),
+            label: const Text('Купить билет'),
+          ),
         ],
       ),
     );
