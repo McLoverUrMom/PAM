@@ -1,23 +1,9 @@
-/// Локальные демонстрационные данные для статического интерфейса EventHub.
-class Event {
-  const Event({
-    required this.id,
-    required this.title,
-    required this.category,
-    required this.venue,
-    required this.dateLabel,
-    required this.price,
-    required this.description,
-  });
+import 'event.dart';
+import 'ticket.dart';
+export 'event.dart';
+export 'ticket.dart';
 
-  final int id;
-  final String title;
-  final String category;
-  final String venue;
-  final String dateLabel;
-  final int price;
-  final String description;
-}
+/// Начальные данные только для mock-хранилищ.
 
 const mockEvents = <Event>[
   Event(
@@ -93,22 +79,6 @@ const mockEvents = <Event>[
     description: 'Короткие выступления и обмен опытом в сообществе.',
   ),
 ];
-
-class Ticket {
-  const Ticket({
-    required this.id,
-    required this.eventId,
-    required this.quantity,
-  });
-
-  final int id;
-  final int eventId;
-  final int quantity;
-
-  Event get event => mockEvents.firstWhere((event) => event.id == eventId);
-
-  int get totalPrice => event.price * quantity;
-}
 
 const mockTickets = <Ticket>[
   Ticket(id: 101, eventId: 1, quantity: 2),

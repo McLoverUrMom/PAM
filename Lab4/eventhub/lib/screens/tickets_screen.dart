@@ -15,7 +15,12 @@ class TicketsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         itemCount: mockTickets.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) => TicketCard(ticket: mockTickets[index]),
+        itemBuilder: (context, index) => TicketCard(
+          ticket: mockTickets[index],
+          event: mockEvents.firstWhere(
+            (event) => event.id == mockTickets[index].eventId,
+          ),
+        ),
       ),
     );
   }
