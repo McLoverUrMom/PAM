@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отчёт по лабораторной работе № 4 — EventHub</title>
+  <style>
+    @page { size: A4; margin: 14mm 15mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #25212d; font: 10pt/1.38 Arial, sans-serif; }
+    h1, h2, h3 { color: #493575; break-after: avoid; }
+    h1 { font-size: 19pt; margin: 0 0 4mm; }
+    h2 { font-size: 13pt; margin: 5mm 0 2mm; }
+    h3 { font-size: 10.5pt; margin: 3mm 0 1mm; }
+    p { margin: 0 0 3mm; }
+    ul { margin: 1mm 0 3mm; padding-left: 5mm; }
+    li { margin: 1mm 0; }
+    code, pre { font-family: Consolas, "Courier New", monospace; }
+    code { color: #4e397e; font-size: .92em; }
+    pre { white-space: pre-wrap; background: #f3eff9; border-left: 2mm solid #6750a4; padding: 2.5mm 3mm; margin: 2mm 0 3mm; font-size: 7.8pt; line-height: 1.27; }
+    table { width: 100%; border-collapse: collapse; font-size: 8.7pt; margin: 2mm 0 4mm; }
+    th, td { border: 1px solid #d9d3e3; padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+    th { background: #f3eff9; }
+    .page { break-after: page; }
+    .page:last-child { break-after: auto; }
+    .eyebrow { color: #6750a4; text-transform: uppercase; letter-spacing: .12em; font-size: 8.5pt; font-weight: bold; margin-bottom: 1mm; }
+    .lead { background: #f3eff9; border-left: 2.5mm solid #6750a4; padding: 3mm 4mm; }
+    .muted { color: #625b6d; }
+    .footer { border-top: 1px solid #ddd6e8; padding-top: 2mm; margin-top: 4mm; color: #6c6475; font-size: 8pt; }
+    .diagram { width: 100%; height: 70mm; display: block; margin: 2mm 0 4mm; }
+    .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 7mm; margin: 3mm 0; }
+    figure { margin: 0; break-inside: avoid; }
+    figure img { display: block; height: 102mm; max-width: 100%; width: auto; margin: 0 auto; object-fit: contain; border: 1px solid #d9d3e3; }
+    figcaption { font-size: 8pt; color: #5b5369; margin-top: 1mm; }
+    .small { font-size: 8.5pt; }
+    .history { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+    .history table { font-size: 8pt; }
+    .history td:first-child { width: 20mm; font-family: Consolas, monospace; color: #493575; }
+  </style>
+</head>
+<body>
+  <section class="page">
+    <div class="eyebrow">Лабораторная работа № 4 · PAM · EventHub</div>
+    <h1>State management и Repository</h1>
+    <p class="lead"><b>Цель:</b> перенести общее состояние приложения в модели <code>ChangeNotifier</code>, отделить операции с данными интерфейсами Repository и показать загрузку, ошибку, мутации и повторную попытку. Проект продолжает ЛР № 3.</p>
+    <h2>Архитектура приложения</h2>
+    <svg class="diagram" viewBox="0 0 760 260" role="img" aria-label="Схема экранов, моделей, интерфейсов и mock-репозиториев">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#6750a4"/></marker>
+      </defs>
+      <rect x="4" y="35" width="170" height="170" rx="12" fill="#f3eff9" stroke="#6750a4"/>
+      <text x="89" y="62" text-anchor="middle" font-size="17" fill="#493575" font-weight="bold">Экраны</text>
+      <text x="18" y="93" font-size="13">Афиша · детали</text>
+      <text x="18" y="119" font-size="13">Покупка · билеты</text>
+      <text x="18" y="145" font-size="13">Профиль</text>
+      <text x="18" y="177" font-size="11" fill="#625b6d">watch / read</text>
+      <rect x="206" y="35" width="170" height="170" rx="12" fill="#f3eff9" stroke="#6750a4"/>
+      <text x="291" y="62" text-anchor="middle" font-size="17" fill="#493575" font-weight="bold">Модели</text>
+      <text x="220" y="93" font-size="13">EventsModel</text>
+      <text x="220" y="119" font-size="13">TicketsModel</text>
+      <text x="220" y="145" font-size="13">SavedEventsModel</text>
+      <text x="220" y="177" font-size="11" fill="#625b6d">notifyListeners</text>
+      <rect x="408" y="35" width="155" height="170" rx="12" fill="#f3eff9" stroke="#6750a4"/>
+      <text x="485" y="62" text-anchor="middle" font-size="17" fill="#493575" font-weight="bold">Контракт</text>
+      <text x="420" y="96" font-size="12">EventRepository</text>
+      <text x="420" y="125" font-size="12">TicketRepository</text>
+      <text x="420" y="177" font-size="11" fill="#625b6d">Result&lt;T&gt;</text>
+      <rect x="595" y="35" width="160" height="170" rx="12" fill="#f3eff9" stroke="#6750a4"/>
+      <text x="675" y="62" text-anchor="middle" font-size="17" fill="#493575" font-weight="bold">Mock</text>
+      <text x="606" y="96" font-size="12">MockEventRepo</text>
+      <text x="606" y="125" font-size="12">MockTicketRepo</text>
+      <text x="606" y="177" font-size="11" fill="#625b6d">delay · simulateError</text>
+      <path d="M174 118 H205" stroke="#6750a4" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M376 118 H407" stroke="#6750a4" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M563 118 H594" stroke="#6750a4" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="190" y="236" text-anchor="middle" font-size="12" fill="#625b6d">Экран подписывается на модель</text>
+      <text x="486" y="236" text-anchor="middle" font-size="12" fill="#625b6d">Модель получает контракт через конструктор</text>
+    </svg>
+    <p>Экраны используют <code>watch</code> для отображения изменений и <code>read</code> для действий. Модели хранят списки, загрузку и ошибки, а после успешной мутации вызывают <code>notifyListeners</code>. <code>MultiProvider</code> в <code>main.dart</code> связывает интерфейсы с mock-реализациями.</p>
+    <p><b>Переход к ЛР № 5:</b> достаточно новой реализации Repository и её регистрации в <code>main.dart</code>; экраны и модели продолжают использовать те же контракты. Демонстрационный переключатель аварии в профиле удаляется.</p>
+    <p class="footer">Автор: Artur Lucitchi · Проект: <code>Lab4/eventhub</code> · Flutter · Material 3 · provider</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Проверка состояний</div>
+    <h1>Загрузка, данные и ошибка</h1>
+    <p>Mock-хранилище отвечает с задержкой 400 мс. Главный экран показывает индикатор, после ответа — афишу. Переключатель в профиле включает ошибку для обоих хранилищ. Обновление афиши вызывает ошибку; кнопка «Повторить» повторяет запрос. После выключения аварии повторная попытка восстанавливает данные.</p>
+    <div class="shots">
+      <figure><img src="report_assets/loading.png" alt="Индикатор загрузки афиши"><figcaption>Рис. 1. Загрузка после обновления афиши.</figcaption></figure>
+      <figure><img src="report_assets/events.png" alt="Афиша с событиями"><figcaption>Рис. 2. Успешно загруженные события.</figcaption></figure>
+      <figure><img src="report_assets/network_switch.png" alt="Включённая симуляция сбоя"><figcaption>Рис. 3. Переключатель ошибки в профиле.</figcaption></figure>
+      <figure><img src="report_assets/network_error.png" alt="Сообщение об ошибке и Повторить"><figcaption>Рис. 4. Сообщение из Repository и повторная попытка.</figcaption></figure>
+    </div>
+    <p class="footer">Снимки получены из работающего дерева виджетов Flutter. Сценарий ошибки и восстановления проверен widget-тестом.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Общее состояние и форма</div>
+    <h1>Изменения видны на разных экранах</h1>
+    <div class="shots">
+      <figure><img src="report_assets/events.png" alt="Афиша до сохранения"><figcaption>Рис. 5. Афиша до сохранения события.</figcaption></figure>
+      <figure><img src="report_assets/saved_profile.png" alt="Профиль с сохранённым событием"><figcaption>Рис. 6. После сохранения: событие и счётчик 1 в профиле.</figcaption></figure>
+      <figure><img src="report_assets/purchase.png" alt="Валидная форма покупки"><figcaption>Рис. 7. Форма покупки: введено 2 билета.</figcaption></figure>
+      <figure><img src="report_assets/tickets_after.png" alt="Билет после покупки"><figcaption>Рис. 8. После submit появился билет № 103; список вырос с 2 до 3.</figcaption></figure>
+    </div>
+    <p>Сохранение события меняет <code>SavedEventsModel</code>: профиль и значок вкладки получают новое значение без перезагрузки. Форма покупки создаёт <code>Ticket</code> через <code>TicketsModel.add</code>; успешный ответ Repository обновляет раздел билетов. При ошибке форма остаётся открытой и сохраняет ввод.</p>
+    <p class="footer">Удаление события и билета требует подтверждения; успешная операция сразу обновляет подписанные экраны.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Реализация</div>
+    <h1>Ключевые фрагменты кода</h1>
+    <h2>Контракт Repository</h2>
+    <pre>abstract interface class TicketRepository {
+  // Любая реализация возвращает одинаковый тип результата.
+  Future&lt;Result&lt;List&lt;Ticket&gt;&gt;&gt; getAll();
+  Future&lt;Result&lt;Ticket&gt;&gt; create(Ticket ticket);
+  Future&lt;Result&lt;Ticket&gt;&gt; update(Ticket ticket);
+  Future&lt;Result&lt;bool&gt;&gt; delete(int id);
+}</pre>
+    <p class="small">Экран не знает, где хранятся билеты. Тип <code>Result</code> заставляет обработать успешный ответ и ошибку отдельно.</p>
+    <h2>Задержка и управляемая авария</h2>
+    <pre>Future&lt;Result&lt;T&gt;&gt; _respond&lt;T&gt;(Result&lt;T&gt; Function() action) async {
+  // Даём экрану показать загрузку до ответа.
+  await Future&lt;void&gt;.delayed(delay);
+  if (simulateError) {
+    return Err&lt;T&gt;('Сервер не отвечает — повторите попытку');
+  }
+  return action();
+}</pre>
+    <p class="small">Один метод mock-репозитория даёт время увидеть spinner и позволяет воспроизвести ошибку без сети.</p>
+    <h2>Обновление модели после создания</h2>
+    <pre>Future&lt;String?&gt; add(Ticket draft) async {
+  switch (await _repository.create(draft)) {
+    case Ok&lt;Ticket&gt;(:final value):
+      // Уведомляем экраны только после успешной записи.
+      _tickets = [..._tickets, value];
+      notifyListeners();
+      return null;
+    case Err&lt;Ticket&gt;(:final message):
+      return message;
+  }
+}</pre>
+    <p class="small">Список меняется только после <code>Ok</code>; <code>notifyListeners</code> обновляет все подписанные экраны. Ошибка возвращается форме без потери введённого количества.</p>
+    <h2>Что выполнено</h2>
+    <table>
+      <tr><th>Задание</th><th>Результат</th></tr>
+      <tr><td>1–2</td><td><code>provider</code>, разделяемое состояние сохранённых событий и реактивный счётчик.</td></tr>
+      <tr><td>3–4</td><td>CRUD-контракты, mock-репозитории, модели и три состояния экранов.</td></tr>
+      <tr><td>5–6</td><td>Мутации через модель; форма покупки сохраняет билет.</td></tr>
+      <tr><td>7</td><td>Чистый поток данных и управляемая ошибка с повторной попыткой.</td></tr>
+    </table>
+    <p class="footer">Проверка: <code>flutter test</code> — 20 тестов успешно; <code>flutter analyze</code> — замечаний нет.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Непрерывность проекта</div>
+    <h1>История Git и вывод</h1>
+    <p>ЛР № 4 выполнена в продолжении проекта из ЛР № 2 и № 3. Ниже полная последовательность коммитов по папкам лабораторных работ от начала ЛР № 2 до задания 7 ЛР № 4.</p>
+    <div class="history">
+      <table>
+        <tr><th>Коммит</th><th>Работа</th></tr>
+        <tr><td>56d3c8d</td><td>ЛР 2 · задание 1</td></tr>
+        <tr><td>bed7fe3</td><td>ЛР 2 · Material 3</td></tr>
+        <tr><td>c6fa35f</td><td>ЛР 2 · экраны событий</td></tr>
+        <tr><td>a55d348</td><td>ЛР 2 · форма входа</td></tr>
+        <tr><td>be12da8</td><td>ЛР 2 · виджеты</td></tr>
+        <tr><td>1b3087f</td><td>ЛР 2 · навигация</td></tr>
+        <tr><td>5a87dc9</td><td>ЛР 3 · go_router</td></tr>
+        <tr><td>fdcb3f5</td><td>ЛР 3 · маршруты</td></tr>
+        <tr><td>2c391b3</td><td>ЛР 3 · цепочка экранов</td></tr>
+        <tr><td>d40e735</td><td>ЛР 3 · вкладки</td></tr>
+        <tr><td>f4cd45b</td><td>ЛР 3 · покупка</td></tr>
+        <tr><td>828d21f</td><td>ЛР 3 · форма входа</td></tr>
+        <tr><td>6d328ac</td><td>ЛР 3 · обратная связь</td></tr>
+      </table>
+      <table>
+        <tr><th>Коммит</th><th>Работа</th></tr>
+        <tr><td>b9c129c</td><td>ЛР 4 · provider</td></tr>
+        <tr><td>db70bf1</td><td>Отчёт ЛР 3</td></tr>
+        <tr><td>d274386</td><td>ЛР 4 · общее состояние</td></tr>
+        <tr><td>63732dc</td><td>ЛР 4 · Repository</td></tr>
+        <tr><td>fb97bb9</td><td>ЛР 4 · модели</td></tr>
+        <tr><td>5741327</td><td>ЛР 4 · афиша</td></tr>
+        <tr><td>62e6e79</td><td>ЛР 4 · детали</td></tr>
+        <tr><td>5532959</td><td>ЛР 4 · форма и модель</td></tr>
+        <tr><td>cdf7c79</td><td>ЛР 4 · билеты</td></tr>
+        <tr><td>1dfdb72</td><td>ЛР 4 · профиль</td></tr>
+        <tr><td>a4637d2</td><td>ЛР 4 · мутации</td></tr>
+        <tr><td>a8e8ccf</td><td>ЛР 4 · submit формы</td></tr>
+        <tr><td>f4f450f</td><td>ЛР 4 · авария и retry</td></tr>
+      </table>
+    </div>
+    <h2>Вывод</h2>
+    <p>Общее состояние отделено от экранов, а операции с данными — от моделей. Загрузка, успешный ответ, ошибка и повторная попытка видны в интерфейсе. Мутации и покупка обновляют данные на связанных экранах. При переходе на реальный backend потребуется заменить реализацию Repository в корне приложения.</p>
+    <p class="footer">Отчёт подготовлен без титульного листа по запросу. Исходный HTML и изображения приложены рядом с PDF.</p>
+  </section>
+</body>
+</html>
