@@ -105,6 +105,11 @@ void main() {
     expect(find.byType(PurchaseScreen), findsOneWidget);
     expect(find.text('Зимний книжный клуб'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Посмотреть мои билеты'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Посмотреть мои билеты'));
     await tester.pumpAndSettle();
     expect(find.byType(TicketsScreen), findsOneWidget);
@@ -123,6 +128,62 @@ void main() {
     await tester.pump();
     expect(find.byType(EventCard), findsOneWidget);
     expect(find.text('Городской забег'), findsOneWidget);
+  });
+
+  testWidgets('purchase validates quantity and confirms a mock order', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events/1/buy');
+    await tester.pumpAndSettle();
+
+    final quantityField = find.byType(TextFormField);
+    expect(quantityField, findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: quantityField,
+              matching: find.byType(TextField),
+            ),
+          )
+          .keyboardType,
+      TextInputType.number,
+    );
+
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pump();
+    expect(find.text('Введите количество билетов'), findsOneWidget);
+    expect(find.byType(PurchaseScreen), findsOneWidget);
+
+    await tester.enterText(quantityField, '0');
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pump();
+    expect(find.text('Укажите от 1 до 10 билетов'), findsOneWidget);
+
+    await tester.enterText(quantityField, '11');
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pump();
+    expect(find.text('Укажите от 1 до 10 билетов'), findsOneWidget);
+
+    await tester.enterText(quantityField, '2a');
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: quantityField,
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      '2',
+    );
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(find.textContaining('итого 360 MDL (демо)'), findsOneWidget);
+    expect(mockTickets, hasLength(2));
   });
 
   testWidgets('tabs preserve their state and login stays outside the shell', (
