@@ -31,21 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(appName),
-        actions: [
-          IconButton(
-            tooltip: 'Мои билеты',
-            icon: const Icon(Icons.confirmation_number_outlined),
-            onPressed: () => context.go('/tickets'),
-          ),
-          IconButton(
-            tooltip: 'Профиль',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/profile'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text(appName)),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: visibleEvents.length + 1,

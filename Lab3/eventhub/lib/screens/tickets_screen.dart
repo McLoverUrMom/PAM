@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/mock_data.dart';
 import '../widgets/ticket_card.dart';
@@ -11,21 +10,7 @@ class TicketsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Мои билеты'),
-        actions: [
-          IconButton(
-            tooltip: 'Афиша',
-            icon: const Icon(Icons.event_outlined),
-            onPressed: () => context.go('/events'),
-          ),
-          IconButton(
-            tooltip: 'Профиль',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/profile'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Мои билеты')),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: mockTickets.length,

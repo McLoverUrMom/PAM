@@ -17,16 +17,6 @@ class ProfileScreen extends StatelessWidget {
             subtitle: Text('Демонстрационный профиль'),
           ),
           ListTile(
-            leading: const Icon(Icons.event_outlined),
-            title: const Text('Афиша'),
-            onTap: () => context.go('/events'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.confirmation_number_outlined),
-            title: const Text('Мои билеты'),
-            onTap: () => context.go('/tickets'),
-          ),
-          ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Выйти'),
             onTap: () => context.go('/login'),

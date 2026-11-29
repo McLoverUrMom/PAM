@@ -7,6 +7,7 @@ import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/purchase_screen.dart';
 import 'screens/tickets_screen.dart';
+import 'widgets/app_shell.dart';
 
 /// Единая карта адресов приложения. Создаётся один раз при запуске.
 final router = GoRouter(
@@ -17,24 +18,51 @@ final router = GoRouter(
       path: '/register',
       builder: (context, state) => const AuthScreen(initiallyRegistering: true),
     ),
-    GoRoute(path: '/events', builder: (context, state) => const HomeScreen()),
-    GoRoute(
-      path: '/events/:id/buy',
-      builder: (context, state) =>
-          PurchaseScreen(eventId: int.parse(state.pathParameters['id']!)),
-    ),
-    GoRoute(
-      path: '/events/:id',
-      builder: (context, state) =>
-          EventDetailsScreen(id: int.parse(state.pathParameters['id']!)),
-    ),
-    GoRoute(
-      path: '/tickets',
-      builder: (context, state) => const TicketsScreen(),
-    ),
-    GoRoute(
-      path: '/profile',
-      builder: (context, state) => const ProfileScreen(),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/events',
+              builder: (context, state) => const HomeScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) => EventDetailsScreen(
+                    id: int.parse(state.pathParameters['id']!),
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'buy',
+                      builder: (context, state) => PurchaseScreen(
+                        eventId: int.parse(state.pathParameters['id']!),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/tickets',
+              builder: (context, state) => const TicketsScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ],
+        ),
+      ],
     ),
   ],
   errorBuilder: (context, state) => Scaffold(

@@ -124,4 +124,52 @@ void main() {
     expect(find.byType(EventCard), findsOneWidget);
     expect(find.text('Городской забег'), findsOneWidget);
   });
+
+  testWidgets('tabs preserve their state and login stays outside the shell', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    expect(find.byType(NavigationBar), findsNothing);
+
+    router.go('/events');
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('Спорт'));
+    await tester.pump();
+    expect(find.byType(EventCard), findsOneWidget);
+
+    await tester.tap(find.text('Билеты').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketsScreen), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      1,
+    );
+
+    await tester.tap(find.text('Профиль').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.tap(find.text('Афиша'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventCard), findsOneWidget);
+    expect(find.text('Городской забег'), findsOneWidget);
+
+    await tester.tap(find.byType(EventCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tester.tap(find.text('Билеты').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Афиша'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(find.text('Городской забег'), findsOneWidget);
+
+    router.go('/login');
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
 }
