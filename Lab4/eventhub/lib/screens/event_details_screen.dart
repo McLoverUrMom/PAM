@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../data/mock_data.dart';
+import '../models/events_model.dart';
 import '../models/saved_events_model.dart';
 import '../widgets/event_info_tile.dart';
+import '../widgets/load_error_view.dart';
 
-/// Экран подробностей находит событие по id из адреса.
+/// Экран подробностей находит событие по id в модели.
 class EventDetailsScreen extends StatelessWidget {
   const EventDetailsScreen({super.key, required this.id});
 
@@ -14,14 +15,26 @@ class EventDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final matches = mockEvents.where((event) => event.id == id);
-    if (matches.isEmpty) {
+    final model = context.watch<EventsModel>();
+    if (model.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (model.error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('О событии')),
+        body: LoadErrorView(
+          message: model.error!,
+          onRetry: () => context.read<EventsModel>().load(),
+        ),
+      );
+    }
+    final event = model.byId(id);
+    if (event == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Событие не найдено')),
         body: const Center(child: Text('Проверьте адрес события')),
       );
     }
-    final event = matches.first;
     final colors = Theme.of(context).colorScheme;
     final isSaved = context.watch<SavedEventsModel>().contains(id);
 
