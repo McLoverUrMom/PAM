@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../data/mock_data.dart';
+import '../data/event.dart';
+import '../models/events_model.dart';
+import '../widgets/load_error_view.dart';
 
 /// Локальная форма заказа билетов для события из адреса.
 class PurchaseScreen extends StatefulWidget {
@@ -49,14 +52,26 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = mockEvents.where((event) => event.id == widget.eventId);
-    if (matches.isEmpty) {
+    final model = context.watch<EventsModel>();
+    if (model.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (model.error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Покупка билета')),
+        body: LoadErrorView(
+          message: model.error!,
+          onRetry: () => context.read<EventsModel>().load(),
+        ),
+      );
+    }
+    final event = model.byId(widget.eventId);
+    if (event == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Событие не найдено')),
         body: const Center(child: Text('Проверьте адрес события')),
       );
     }
-    final event = matches.first;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Покупка билета')),
