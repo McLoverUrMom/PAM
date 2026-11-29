@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../data/event.dart';
 import '../models/events_model.dart';
 import '../models/saved_events_model.dart';
 import '../widgets/event_info_tile.dart';
@@ -12,6 +13,71 @@ class EventDetailsScreen extends StatelessWidget {
   const EventDetailsScreen({super.key, required this.id});
 
   final int id;
+
+  Future<void> _rename(BuildContext context, Event event) async {
+    var draftTitle = event.title;
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Изменить название'),
+        content: TextFormField(
+          initialValue: event.title,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Название'),
+          onChanged: (value) => draftTitle = value.trim(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = draftTitle;
+              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || title == null || title == event.title) return;
+    final error = await context.read<EventsModel>().update(
+      event.copyWith(title: title),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'Событие обновлено')));
+  }
+
+  Future<void> _delete(BuildContext context, Event event) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Удалить событие?'),
+        content: Text(event.title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final error = await context.read<EventsModel>().delete(event.id);
+    if (!context.mounted) return;
+    if (error == null) {
+      context.read<SavedEventsModel>().remove(event.id);
+      context.go('/events');
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'Событие удалено')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +180,17 @@ class EventDetailsScreen extends StatelessWidget {
             label: Text(
               isSaved ? 'Убрать из сохранённого' : 'Сохранить событие',
             ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => _rename(context, event),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Изменить название'),
+          ),
+          TextButton.icon(
+            onPressed: () => _delete(context, event),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Удалить событие'),
           ),
         ],
       ),

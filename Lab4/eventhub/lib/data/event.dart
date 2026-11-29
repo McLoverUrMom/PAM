@@ -17,9 +17,9 @@ class Event {
   final int price;
   final String description;
 
-  Event copyWith({int? id}) => Event(
+  Event copyWith({int? id, String? title}) => Event(
     id: id ?? this.id,
-    title: title,
+    title: title ?? this.title,
     category: category,
     venue: venue,
     dateLabel: dateLabel,

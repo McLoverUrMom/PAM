@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../data/app_info.dart';
+import '../data/event.dart';
 import '../models/events_model.dart';
 import '../widgets/app_intro.dart';
 import '../widgets/event_card.dart';
@@ -18,6 +19,55 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String selectedCategory = 'Все';
+
+  Future<void> _addEvent() async {
+    var draftTitle = '';
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Новое событие'),
+        content: TextFormField(
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Название'),
+          onChanged: (value) => draftTitle = value.trim(),
+          onFieldSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.pop(dialogContext, value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = draftTitle;
+              if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Добавить'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || title == null) return;
+    final error = await context.read<EventsModel>().add(
+      Event(
+        id: 0,
+        title: title,
+        category: 'Другое',
+        venue: 'Место уточняется',
+        dateLabel: 'Дата уточняется',
+        price: 0,
+        description: 'Описание скоро появится.',
+      ),
+    );
+    if (!mounted) return;
+    if (error == null) setState(() => selectedCategory = 'Все');
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'Событие добавлено')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +98,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text(appName)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addEvent,
+        icon: const Icon(Icons.add),
+        label: const Text('Добавить событие'),
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: visibleEvents.length + 1,

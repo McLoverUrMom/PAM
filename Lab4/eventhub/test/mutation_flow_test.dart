@@ -1,0 +1,89 @@
+import 'package:eventhub/main.dart';
+import 'package:eventhub/models/events_model.dart';
+import 'package:eventhub/models/tickets_model.dart';
+import 'package:eventhub/router.dart';
+import 'package:eventhub/screens/event_details_screen.dart';
+import 'package:eventhub/screens/home_screen.dart';
+import 'package:eventhub/screens/tickets_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  setUp(() => router.go('/login'));
+
+  testWidgets('event add, rename and delete stay in sync across screens', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events');
+    await tester.pumpAndSettle();
+    final model = tester.element(find.byType(HomeScreen)).read<EventsModel>();
+
+    await tester.tap(find.text('Добавить событие'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Новый митап');
+    await tester.tap(find.widgetWithText(FilledButton, 'Добавить'));
+    await tester.pumpAndSettle();
+    final id = model.events.last.id;
+    expect(model.byId(id)?.title, 'Новый митап');
+
+    router.go('/events/$id');
+    await tester.pumpAndSettle();
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Изменить название'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Изменить название'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).last,
+      'Обновлённый митап',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
+    await tester.pumpAndSettle();
+    expect(model.byId(id)?.title, 'Обновлённый митап');
+    ScaffoldMessenger.of(tester.element(find.byType(EventDetailsScreen)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Удалить событие'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Удалить событие'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Удалить'));
+    await tester.pumpAndSettle();
+    expect(model.byId(id), isNull);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('ticket deletion needs confirmation and updates the list', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/tickets');
+    await tester.pumpAndSettle();
+    final model = tester
+        .element(find.byType(TicketsScreen))
+        .read<TicketsModel>();
+    expect(model.tickets, hasLength(2));
+
+    await tester.tap(find.byTooltip('Удалить билет №101'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(model.tickets, hasLength(2));
+
+    await tester.tap(find.byTooltip('Удалить билет №101'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Удалить'));
+    await tester.pumpAndSettle();
+    expect(model.tickets, hasLength(1));
+    expect(find.byTooltip('Удалить билет №101'), findsNothing);
+  });
+}

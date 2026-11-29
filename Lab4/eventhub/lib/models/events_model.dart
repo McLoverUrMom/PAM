@@ -38,4 +38,41 @@ class EventsModel extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
   }
+
+  Future<String?> add(Event draft) async {
+    switch (await _repository.create(draft)) {
+      case Ok<Event>(:final value):
+        _events = [..._events, value];
+        notifyListeners();
+        return null;
+      case Err<Event>(:final message):
+        return message;
+    }
+  }
+
+  Future<String?> update(Event event) async {
+    switch (await _repository.update(event)) {
+      case Ok<Event>(:final value):
+        final index = _events.indexWhere((item) => item.id == value.id);
+        if (index < 0) return 'Событие не найдено';
+        _events = [..._events]..[index] = value;
+        notifyListeners();
+        return null;
+      case Err<Event>(:final message):
+        return message;
+    }
+  }
+
+  Future<String?> delete(int id) async {
+    switch (await _repository.delete(id)) {
+      case Ok<bool>(value: true):
+        _events = _events.where((event) => event.id != id).toList();
+        notifyListeners();
+        return null;
+      case Ok<bool>(value: false):
+        return 'Событие не найдено';
+      case Err<bool>(:final message):
+        return message;
+    }
+  }
 }

@@ -10,6 +10,31 @@ import '../widgets/load_error_view.dart';
 class TicketsScreen extends StatelessWidget {
   const TicketsScreen({super.key});
 
+  Future<void> _deleteTicket(BuildContext context, int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Удалить билет?'),
+        content: Text('Билет №$id будет удалён из списка.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final error = await context.read<TicketsModel>().delete(id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? 'Билет удалён')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ticketsModel = context.watch<TicketsModel>();
@@ -41,6 +66,7 @@ class TicketsScreen extends StatelessWidget {
           key: ValueKey(tickets[index].id),
           ticket: tickets[index],
           event: eventsModel.byId(tickets[index].eventId),
+          onDelete: () => _deleteTicket(context, tickets[index].id),
         ),
       ),
     );

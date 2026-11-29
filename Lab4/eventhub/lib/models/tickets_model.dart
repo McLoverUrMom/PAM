@@ -32,4 +32,41 @@ class TicketsModel extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
   }
+
+  Future<String?> add(Ticket draft) async {
+    switch (await _repository.create(draft)) {
+      case Ok<Ticket>(:final value):
+        _tickets = [..._tickets, value];
+        notifyListeners();
+        return null;
+      case Err<Ticket>(:final message):
+        return message;
+    }
+  }
+
+  Future<String?> update(Ticket ticket) async {
+    switch (await _repository.update(ticket)) {
+      case Ok<Ticket>(:final value):
+        final index = _tickets.indexWhere((item) => item.id == value.id);
+        if (index < 0) return 'Билет не найден';
+        _tickets = [..._tickets]..[index] = value;
+        notifyListeners();
+        return null;
+      case Err<Ticket>(:final message):
+        return message;
+    }
+  }
+
+  Future<String?> delete(int id) async {
+    switch (await _repository.delete(id)) {
+      case Ok<bool>(value: true):
+        _tickets = _tickets.where((ticket) => ticket.id != id).toList();
+        notifyListeners();
+        return null;
+      case Ok<bool>(value: false):
+        return 'Билет не найден';
+      case Err<bool>(:final message):
+        return message;
+    }
+  }
 }
