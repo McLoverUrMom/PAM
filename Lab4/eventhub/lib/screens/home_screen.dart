@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../data/app_info.dart';
-import '../data/mock_data.dart';
+import '../models/events_model.dart';
 import '../widgets/app_intro.dart';
 import '../widgets/event_card.dart';
+import '../widgets/load_error_view.dart';
 
-/// Главный экран с локальным списком и фильтром категорий.
+/// Афиша из модели; выбранная категория остаётся локальным состоянием.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -19,11 +21,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final model = context.watch<EventsModel>();
+    if (model.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (model.error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text(appName)),
+        body: LoadErrorView(
+          message: model.error!,
+          onRetry: () => context.read<EventsModel>().load(),
+        ),
+      );
+    }
+    final events = model.events;
     final categories = <String>{
       'Все',
-      ...mockEvents.map((event) => event.category),
+      ...events.map((event) => event.category),
     };
-    final visibleEvents = mockEvents
+    final visibleEvents = events
         .where(
           (event) =>
               selectedCategory == 'Все' || event.category == selectedCategory,
@@ -75,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
           }
           final event = visibleEvents[index - 1];
           return EventCard(
+            key: ValueKey(event.id),
             event: event,
             onTap: () => context.push('/events/${event.id}'),
           );

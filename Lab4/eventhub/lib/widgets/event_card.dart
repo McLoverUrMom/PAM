@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/mock_data.dart';
+import '../data/event.dart';
 
 /// Краткое представление события в афише.
 class EventCard extends StatelessWidget {
