@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отчёт по лабораторной работе № 3 — EventHub</title>
+  <style>
+    @page { size: A4; margin: 16mm 17mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #24212d; font: 10.5pt/1.42 Arial, sans-serif; }
+    h1, h2, h3 { color: #493575; page-break-after: avoid; }
+    h1 { font-size: 19pt; margin: 0 0 4mm; }
+    h2 { font-size: 13pt; margin: 6mm 0 2.5mm; }
+    h3 { font-size: 10.5pt; margin: 3mm 0 1mm; }
+    p { margin: 0 0 3mm; }
+    ul { margin: 1mm 0 3mm; padding-left: 5mm; }
+    li { margin: 1mm 0; }
+    code, pre { font-family: Consolas, 'Courier New', monospace; }
+    code { color: #4e397e; font-size: .94em; }
+    pre { white-space: pre-wrap; font-size: 8.2pt; line-height: 1.28; padding: 3mm; margin: 2mm 0 4mm; background: #f3eff9; border-left: 2mm solid #6750a4; }
+    table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 2mm 0 4mm; }
+    th, td { border: 1px solid #d9d3e3; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+    th { background: #f3eff9; }
+    .page { break-after: page; }
+    .page:last-child { break-after: auto; }
+    .eyebrow { color: #6750a4; text-transform: uppercase; letter-spacing: .13em; font-size: 9pt; font-weight: bold; }
+    .subtitle, .muted { color: #665f70; }
+    .lead { background: #f3eff9; border-left: 2.5mm solid #6750a4; padding: 3mm 4mm; }
+    .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 8mm; margin: 3mm 0 4mm; }
+    .shots.three { grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+    figure { margin: 0; break-inside: avoid; }
+    figure img { display: block; height: 101mm; max-width: 100%; width: auto; margin: 0 auto; object-fit: contain; border: 1px solid #d9d3e3; }
+    .shots.three img { height: 115mm; }
+    figcaption { color: #5b5369; font-size: 8.5pt; margin-top: 1.5mm; }
+    .two-shots img { height: 123mm; }
+    .note { font-size: 9pt; color: #5c5766; }
+    .footer { border-top: 1px solid #ddd6e8; padding-top: 2mm; margin-top: 5mm; font-size: 8.5pt; color: #6c6475; }
+    .cover { min-height: 255mm; display: flex; flex-direction: column; text-align: center; }
+    .cover-top { font-size: 12pt; margin-top: 13mm; }
+    .cover-main { margin: auto 0; }
+    .cover h1 { font-size: 23pt; line-height: 1.25; margin: 9mm 0 4mm; }
+    .cover .topic { font-size: 15pt; color: #493575; }
+    .cover-bottom { text-align: right; width: 80mm; margin-left: auto; line-height: 1.7; }
+    .cover-city { margin-top: 24mm; }
+  </style>
+</head>
+<body>
+  <section class="page cover">
+    <div class="cover-top">Дисциплина PAM<br>Разработка мобильных приложений</div>
+    <div class="cover-main">
+      <div class="eyebrow">Лабораторная работа № 3</div>
+      <h1>Отчёт о выполнении<br>лабораторной работы № 3</h1>
+      <div class="topic">Навигация, формы и валидация</div>
+      <p class="muted" style="margin-top:9mm">Тема проекта: EventHub — местные события</p>
+    </div>
+    <div class="cover-bottom">Выполнил: Artur Lucitchi<br>Проект: EventHub<br>Flutter · Material 3 · go_router</div>
+    <div class="cover-city">Кишинёв · 2026</div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Цель и архитектура</div>
+    <h1>Маршруты приложения</h1>
+    <p class="lead"><b>Цель работы:</b> продолжить приложение из ЛР № 2, добавить адресную навигацию, постоянные вкладки, локальные формы с валидацией и обратную связь. Данные событий и билетов остаются демонстрационными.</p>
+    <h2>Карта маршрутов</h2>
+    <table>
+      <tr><th>Адрес</th><th>Экран и назначение</th><th>Переход</th></tr>
+      <tr><td><code>/login</code></td><td>Вход; начальный адрес, расположен вне нижней панели.</td><td>После успешной проверки — <code>go('/events')</code>.</td></tr>
+      <tr><td><code>/register</code></td><td>Регистрация с дополнительным полем имени.</td><td>Переключение с входа через <code>go</code>.</td></tr>
+      <tr><td><code>/events</code></td><td>Афиша и фильтр категорий, корень первой вкладки.</td><td>Выбор события открывает <code>push('/events/:id')</code>.</td></tr>
+      <tr><td><code>/events/:id</code></td><td>Детали события, найденного по <code>id</code>.</td><td>Кнопка покупки вызывает <code>push('/events/:id/buy')</code>.</td></tr>
+      <tr><td><code>/events/:id/buy</code></td><td>Форма демонстрационной покупки для выбранного события.</td><td>Успешный заказ: <code>pop()</code> к деталям.</td></tr>
+      <tr><td><code>/tickets</code></td><td>Два демонстрационных билета, вторая вкладка.</td><td>Переключение через <code>goBranch</code>.</td></tr>
+      <tr><td><code>/profile</code></td><td>Профиль и выход с подтверждением, третья вкладка.</td><td>После подтверждения — <code>go('/login')</code>.</td></tr>
+    </table>
+    <p>Карта объявлена в <code>lib/router.dart</code>; <code>MaterialApp.router</code> получает единый <code>GoRouter</code>. Для деталей и покупки выбран <code>push</code>, чтобы системная кнопка «назад» возвращала на предыдущий экран. Для входа и выхода выбран <code>go</code>, чтобы старый экран не оставался в стеке.</p>
+    <h2>Постоянные вкладки</h2>
+    <p><code>StatefulShellRoute.indexedStack</code> содержит ветки «Афиша», «Билеты», «Профиль». <code>NavigationBar</code> в <code>AppShell</code> переключает ветки через <code>goBranch</code>. При переключении сохраняются выбранный фильтр и стек открытых деталей. Маршруты входа и регистрации находятся вне shell.</p>
+    <pre>/login   /register
+             └─ StatefulShellRoute.indexedStack
+                ├─ /events ── /events/:id ── /events/:id/buy
+                ├─ /tickets
+                └─ /profile</pre>
+    <p class="footer">Проект: <code>Lab3/eventhub</code>. Использованы <code>go_router</code> и локальные модели <code>Event</code>/<code>Ticket</code> из <code>mock_data.dart</code>.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Цепочка темы</div>
+    <h1>От афиши к событию</h1>
+    <div class="shots">
+      <figure><img src="report_assets/events.png" alt="Афиша"><figcaption>Рис. 1. Афиша и три постоянные вкладки.</figcaption></figure>
+      <figure><img src="report_assets/details_music.png" alt="Вечер живой музыки"><figcaption>Рис. 2. Детали события с <code>id=1</code>.</figcaption></figure>
+      <figure><img src="report_assets/details_books.png" alt="Зимний книжный клуб"><figcaption>Рис. 3. Прямой адрес <code>/events/7</code> открывает другое событие.</figcaption></figure>
+      <figure><img src="report_assets/tickets.png" alt="Билеты"><figcaption>Рис. 4. Раздел «Билеты» с демонстрационными записями.</figcaption></figure>
+    </div>
+    <p>Карточка афиши передаёт только числовой идентификатор в путь. Экран деталей сам находит запись в <code>mockEvents</code>, поэтому прямое открытие <code>/events/7</code> показывает книжный клуб, а не данные первого события. Из деталей открывается форма покупки; из неё можно перейти к билетам. Подтверждённая покупка показывает сумму, но не меняет демонстрационный список билетов.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Вкладки и состояние</div>
+    <h1>Постоянная нижняя панель</h1>
+    <div class="shots three">
+      <figure><img src="report_assets/events.png" alt="Афиша"><figcaption>Рис. 5. Вкладка «Афиша».</figcaption></figure>
+      <figure><img src="report_assets/tickets.png" alt="Билеты"><figcaption>Рис. 6. Вкладка «Билеты».</figcaption></figure>
+      <figure><img src="report_assets/profile.png" alt="Профиль"><figcaption>Рис. 7. Вкладка «Профиль».</figcaption></figure>
+    </div>
+    <p>В каждой ветке есть собственный стек навигации. Widget-тест переключает вкладки после выбора категории «Спорт» и открытия события; при возвращении в «Афишу» фильтр и детали сохраняются. На экране входа панель отсутствует.</p>
+    <h2>Что проверено в навигации</h2>
+    <ul>
+      <li>Начальный экран — <code>/login</code>; валидный ввод ведёт на <code>/events</code> без возможности вернуться к входу через <code>pop</code>.</li>
+      <li>Путь <code>/events/:id</code> открывает нужную запись по <code>id</code>; неизвестный <code>id</code> показывает сообщение «Событие не найдено».</li>
+      <li>Из деталей <code>push</code> открывает покупку; кнопка «назад» возвращает к деталям, затем к афише.</li>
+      <li>Переходы между разделами и входом не создают лишних страниц в стеке.</li>
+    </ul>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Формы и валидация</div>
+    <h1>Правила ввода</h1>
+    <div class="shots two-shots">
+      <figure><img src="report_assets/login_errors.png" alt="Ошибки входа"><figcaption>Рис. 8. Ошибки при пустых полях входа.</figcaption></figure>
+      <figure><img src="report_assets/purchase_error.png" alt="Ошибка покупки"><figcaption>Рис. 9. Пустое количество билетов.</figcaption></figure>
+    </div>
+    <table>
+      <tr><th>Поле</th><th>Правило</th><th>Сообщение об ошибке</th><th>Клавиатура / фильтр</th></tr>
+      <tr><td>E-mail</td><td>Обязательный, адрес вида <code>user@example.com</code>.</td><td>«Введите адрес электронной почты» / «Введите корректный адрес».</td><td><code>TextInputType.emailAddress</code>.</td></tr>
+      <tr><td>Пароль</td><td>Обязательный, минимум 6 символов.</td><td>«Введите пароль» / «Пароль должен содержать минимум 6 символов».</td><td>Скрытый ввод, <code>obscureText</code>.</td></tr>
+      <tr><td>Имя при регистрации</td><td>Непустое после удаления пробелов по краям.</td><td>«Введите имя».</td><td><code>TextCapitalization.words</code>.</td></tr>
+      <tr><td>Количество билетов</td><td>Целое число от 1 до 10.</td><td>«Введите количество билетов» / «Укажите от 1 до 10 билетов».</td><td><code>TextInputType.number</code>, <code>digitsOnly</code>.</td></tr>
+    </table>
+    <p>Поля входят в <code>Form</code> с <code>GlobalKey&lt;FormState&gt;</code>. <code>TextEditingController</code> создаются в состоянии экранов и освобождаются в <code>dispose</code>. Локальная авторизация принимает любые значения, прошедшие проверку, и выполняет <code>context.go('/events')</code>; сервер и учётные записи не используются.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Обратная связь</div>
+    <h1>Уведомление и подтверждение</h1>
+    <div class="shots two-shots">
+      <figure><img src="report_assets/saved_snackbar.png" alt="Уведомление"><figcaption>Рис. 10. <code>SnackBar</code> после демонстрационного сохранения события.</figcaption></figure>
+      <figure><img src="report_assets/logout_dialog.png" alt="Подтверждение выхода"><figcaption>Рис. 11. Диалог подтверждения выхода.</figcaption></figure>
+    </div>
+    <p>Действие «Сохранить событие» не изменяет локальные данные, поэтому сообщает о результате через <code>SnackBar</code>. Форма покупки также показывает уведомление с количеством и итоговой суммой после успешной проверки.</p>
+    <p>Выход из профиля требует решения пользователя. Кнопки диалога закрывают корневой навигатор через <code>Navigator.of(dialogContext, rootNavigator: true).pop(...)</code>. Результат обрабатывается только при <code>== true</code>; закрытие мимо диалога и «Отмена» оставляют профиль открытым. После ожидания проверяется <code>context.mounted</code>, затем выполняется <code>go('/login')</code>.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Проверка и история</div>
+    <h1>Результат работы</h1>
+    <h2>Проверка</h2>
+    <p>В проекте выполнены <code>flutter test --no-pub</code> и <code>flutter analyze --no-pub</code>. На момент подготовки отчёта все 10 основных widget-тестов пройдены; анализатор не обнаружил ошибок. Отдельный сценарий съёмки подтвердил доступность экранов и состояний, показанных на рисунках.</p>
+    <h2>История Git</h2>
+    <p>Коммиты в порядке от ЛР № 2 до завершения семи заданий ЛР № 3:</p>
+    <pre>6d328ac Complete Lab 3 task 7 feedback and logout confirmation
+828d21f Complete Lab 3 task 6 authentication form
+f4cd45b L3: добавлена форма заказа билетов
+d40e735 L3: добавлены постоянные вкладки
+2c391b3 L3: проверена цепочка событий и билетов
+fdcb3f5 L3: добавлена карта маршрутов EventHub
+5a87dc9 L3: добавлен пакет go_router
+1b3087f Complete Lab 2 - Task 6 navigation</pre>
+    <p>Для защиты можно запустить приложение, показать неверный и верный вход, переключение вкладок с сохранением состояния, два разных события, ошибку и успех формы покупки, уведомление и отмену/подтверждение выхода.</p>
+    <h2>Вывод</h2>
+    <p>Все семь заданий ЛР № 3 выполнены. EventHub использует адресную маршрутизацию и постоянные вкладки, формы проверяют ввод локально, а действия дают пользователю понятную обратную связь. Серверная авторизация, реальное сохранение событий и запись купленных билетов в хранилище не входят в текущий этап проекта.</p>
+    <p class="footer">Основание: методические указания <code>L3_Navigare_formulare_validare_RU.pdf</code>, исходный код <code>Lab3/eventhub</code>, снимки приложения и история Git.</p>
+  </section>
+</body>
+</html>
