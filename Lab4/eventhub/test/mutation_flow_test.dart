@@ -1,3 +1,5 @@
+import 'package:eventhub/data/event_repository.dart';
+import 'package:eventhub/data/mock_event_repository.dart';
 import 'package:eventhub/data/mock_ticket_repository.dart';
 import 'package:eventhub/data/ticket_repository.dart';
 import 'package:eventhub/main.dart';
@@ -6,8 +8,10 @@ import 'package:eventhub/models/tickets_model.dart';
 import 'package:eventhub/router.dart';
 import 'package:eventhub/screens/event_details_screen.dart';
 import 'package:eventhub/screens/home_screen.dart';
+import 'package:eventhub/screens/profile_screen.dart';
 import 'package:eventhub/screens/purchase_screen.dart';
 import 'package:eventhub/screens/tickets_screen.dart';
+import 'package:eventhub/widgets/event_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -115,5 +119,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(tickets.tickets, hasLength(3));
     expect(tickets.tickets.last.quantity, 2);
+  });
+
+  testWidgets('profile switch makes refresh fail and retry recover', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/profile');
+    await tester.pumpAndSettle();
+    final profileContext = tester.element(find.byType(ProfileScreen));
+    final eventRepository =
+        profileContext.read<EventRepository>() as MockEventRepository;
+    final ticketRepository =
+        profileContext.read<TicketRepository>() as MockTicketRepository;
+
+    await tester.tap(find.text('Симулировать сбой сети'));
+    await tester.pump();
+    expect(eventRepository.simulateError, isTrue);
+    expect(ticketRepository.simulateError, isTrue);
+
+    router.go('/events');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Обновить афишу'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Сервер не отвечает — повторите попытку'), findsOneWidget);
+
+    await tester.tap(find.text('Повторить'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Сервер не отвечает — повторите попытку'), findsOneWidget);
+
+    router.go('/profile');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Симулировать сбой сети'));
+    await tester.pump();
+    expect(eventRepository.simulateError, isFalse);
+    expect(ticketRepository.simulateError, isFalse);
+
+    router.go('/events');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventCard), findsWidgets);
   });
 }

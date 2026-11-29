@@ -2,13 +2,32 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/event_repository.dart';
+import '../data/mock_event_repository.dart';
+import '../data/mock_ticket_repository.dart';
+import '../data/ticket_repository.dart';
 import '../models/events_model.dart';
 import '../models/saved_events_model.dart';
 import '../widgets/load_error_view.dart';
 
-/// Демонстрационный профиль с переходами по адресам.
-class ProfileScreen extends StatelessWidget {
+/// Демонстрационный профиль с переключателем ошибки mock-хранилищ.
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _simulateNetworkFailure = false;
+
+  void _setNetworkFailure(bool value) {
+    (context.read<EventRepository>() as MockEventRepository).simulateError =
+        value;
+    (context.read<TicketRepository>() as MockTicketRepository).simulateError =
+        value;
+    setState(() => _simulateNetworkFailure = value);
+  }
 
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
@@ -55,6 +74,15 @@ class ProfileScreen extends StatelessWidget {
             leading: const Icon(Icons.bookmark),
             title: const Text('Сохранённые события'),
             subtitle: Text('Всего: ${savedIds.length}'),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.wifi_off_outlined),
+            title: const Text('Симулировать сбой сети'),
+            subtitle: const Text(
+              'Для проверки ошибки обновите афишу или билеты',
+            ),
+            value: _simulateNetworkFailure,
+            onChanged: _setNetworkFailure,
           ),
           if (eventsModel.isLoading)
             const ListTile(title: Center(child: CircularProgressIndicator())),

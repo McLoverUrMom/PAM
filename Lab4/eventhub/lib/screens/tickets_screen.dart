@@ -57,7 +57,16 @@ class TicketsScreen extends StatelessWidget {
     }
     final tickets = ticketsModel.tickets;
     return Scaffold(
-      appBar: AppBar(title: const Text('Мои билеты')),
+      appBar: AppBar(
+        title: const Text('Мои билеты'),
+        actions: [
+          IconButton(
+            tooltip: 'Обновить билеты',
+            icon: const Icon(Icons.refresh),
+            onPressed: () => context.read<TicketsModel>().load(),
+          ),
+        ],
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: tickets.length,

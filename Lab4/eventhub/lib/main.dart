@@ -34,6 +34,7 @@ class EventHubApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => SavedEventsModel()),
       ],
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         title: appName,
         theme: ThemeData(
           useMaterial3: true,
