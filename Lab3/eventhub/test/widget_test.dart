@@ -183,6 +183,65 @@ void main() {
     expect(find.text('Городской забег'), findsOneWidget);
   });
 
+  testWidgets('saving an event shows feedback without changing the route', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events/1');
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Сохранить событие'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Сохранить событие'));
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('«Вечер живой музыки» сохранено (демо)'), findsOneWidget);
+    expect(find.byType(EventDetailsScreen), findsOneWidget);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/events/1');
+  });
+
+  testWidgets('logout requires confirmation and can be cancelled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/events/1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Профиль').last);
+    await tester.pumpAndSettle();
+
+    final logoutTile = find.widgetWithText(ListTile, 'Выйти');
+    await tester.tap(logoutTile);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Выйти из аккаунта?'), findsOneWidget);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/profile');
+
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.tap(logoutTile);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.tap(logoutTile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Выйти'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/login');
+    expect(router.canPop(), isFalse);
+  });
+
   testWidgets('purchase validates quantity and confirms a mock order', (
     tester,
   ) async {

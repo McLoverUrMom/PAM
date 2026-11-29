@@ -75,6 +75,14 @@ class EventDetailsScreen extends StatelessWidget {
             icon: const Icon(Icons.shopping_bag_outlined),
             label: const Text('Купить билет'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('«${event.title}» сохранено (демо)')),
+            ),
+            icon: const Icon(Icons.bookmark_outline),
+            label: const Text('Сохранить событие'),
+          ),
         ],
       ),
     );
