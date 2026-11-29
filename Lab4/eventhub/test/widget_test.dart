@@ -183,7 +183,7 @@ void main() {
     expect(find.text('Городской забег'), findsOneWidget);
   });
 
-  testWidgets('saving an event shows feedback without changing the route', (
+  testWidgets('saving an event updates the shared profile and can be undone', (
     tester,
   ) async {
     await tester.pumpWidget(const EventHubApp());
@@ -199,9 +199,21 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.text('«Вечер живой музыки» сохранено (демо)'), findsOneWidget);
+    expect(find.text('«Вечер живой музыки» сохранено'), findsOneWidget);
     expect(find.byType(EventDetailsScreen), findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri.path, '/events/1');
+
+    await tester.tap(find.text('Профиль').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Всего: 1'), findsOneWidget);
+    expect(find.text('Вечер живой музыки'), findsOneWidget);
+
+    await tester.tap(
+      find.byTooltip('Удалить Вечер живой музыки из сохранённого'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Всего: 0'), findsOneWidget);
+    expect(find.text('Пока нет сохранённых событий'), findsOneWidget);
   });
 
   testWidgets('logout requires confirmation and can be cancelled', (

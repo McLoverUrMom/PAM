@@ -1,5 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../data/mock_data.dart';
+import '../models/saved_events_model.dart';
 
 /// Демонстрационный профиль с переходами по адресам.
 class ProfileScreen extends StatelessWidget {
@@ -32,6 +36,10 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final savedIds = context.watch<SavedEventsModel>().eventIds;
+    final savedEvents = mockEvents.where(
+      (event) => savedIds.contains(event.id),
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Профиль')),
       body: ListView(
@@ -41,6 +49,26 @@ class ProfileScreen extends StatelessWidget {
             title: Text('Гость EventHub'),
             subtitle: Text('Демонстрационный профиль'),
           ),
+          ListTile(
+            leading: const Icon(Icons.bookmark),
+            title: const Text('Сохранённые события'),
+            subtitle: Text('Всего: ${savedIds.length}'),
+          ),
+          if (savedIds.isEmpty)
+            const ListTile(title: Text('Пока нет сохранённых событий')),
+          for (final event in savedEvents)
+            ListTile(
+              key: ValueKey(event.id),
+              title: Text(event.title),
+              subtitle: Text(event.dateLabel),
+              onTap: () => context.go('/events/${event.id}'),
+              trailing: IconButton(
+                tooltip: 'Удалить ${event.title} из сохранённого',
+                icon: const Icon(Icons.bookmark_remove_outlined),
+                onPressed: () =>
+                    context.read<SavedEventsModel>().remove(event.id),
+              ),
+            ),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Выйти'),

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../data/mock_data.dart';
+import '../models/saved_events_model.dart';
 import '../widgets/event_info_tile.dart';
 
 /// Экран подробностей находит событие по id из адреса.
@@ -21,6 +23,7 @@ class EventDetailsScreen extends StatelessWidget {
     }
     final event = matches.first;
     final colors = Theme.of(context).colorScheme;
+    final isSaved = context.watch<SavedEventsModel>().contains(id);
 
     return Scaffold(
       appBar: AppBar(title: const Text('О событии')),
@@ -77,11 +80,27 @@ class EventDetailsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('«${event.title}» сохранено (демо)')),
+            onPressed: () {
+              final savedEvents = context.read<SavedEventsModel>();
+              if (isSaved) {
+                savedEvents.remove(id);
+              } else {
+                savedEvents.save(id);
+              }
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isSaved
+                        ? '«${event.title}» удалено из сохранённого'
+                        : '«${event.title}» сохранено',
+                  ),
+                ),
+              );
+            },
+            icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_outline),
+            label: Text(
+              isSaved ? 'Убрать из сохранённого' : 'Сохранить событие',
             ),
-            icon: const Icon(Icons.bookmark_outline),
-            label: const Text('Сохранить событие'),
           ),
         ],
       ),
