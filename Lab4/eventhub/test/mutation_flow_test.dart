@@ -1,9 +1,12 @@
+import 'package:eventhub/data/mock_ticket_repository.dart';
+import 'package:eventhub/data/ticket_repository.dart';
 import 'package:eventhub/main.dart';
 import 'package:eventhub/models/events_model.dart';
 import 'package:eventhub/models/tickets_model.dart';
 import 'package:eventhub/router.dart';
 import 'package:eventhub/screens/event_details_screen.dart';
 import 'package:eventhub/screens/home_screen.dart';
+import 'package:eventhub/screens/purchase_screen.dart';
 import 'package:eventhub/screens/tickets_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,5 +88,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(model.tickets, hasLength(1));
     expect(find.byTooltip('Удалить билет №101'), findsNothing);
+  });
+
+  testWidgets('failed purchase keeps the form open and can be retried', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/tickets');
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TicketsScreen));
+    final tickets = context.read<TicketsModel>();
+    final repository = context.read<TicketRepository>() as MockTicketRepository;
+
+    router.go('/events/1/buy');
+    await tester.pumpAndSettle();
+    repository.simulateError = true;
+    await tester.enterText(find.byType(TextFormField), '2');
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseScreen), findsOneWidget);
+    expect(find.textContaining('Сервер не отвечает'), findsOneWidget);
+    expect(tickets.tickets, hasLength(2));
+
+    repository.simulateError = false;
+    await tester.tap(find.text('Подтвердить заказ'));
+    await tester.pumpAndSettle();
+    expect(tickets.tickets, hasLength(3));
+    expect(tickets.tickets.last.quantity, 2);
   });
 }

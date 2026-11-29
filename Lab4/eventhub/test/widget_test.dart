@@ -1,5 +1,6 @@
 import 'package:eventhub/data/mock_data.dart';
 import 'package:eventhub/main.dart';
+import 'package:eventhub/models/tickets_model.dart';
 import 'package:eventhub/router.dart';
 import 'package:eventhub/screens/auth_screen.dart';
 import 'package:eventhub/screens/event_details_screen.dart';
@@ -10,6 +11,7 @@ import 'package:eventhub/screens/tickets_screen.dart';
 import 'package:eventhub/widgets/event_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   setUp(() => router.go('/login'));
@@ -254,9 +256,7 @@ void main() {
     expect(router.canPop(), isFalse);
   });
 
-  testWidgets('purchase validates quantity and confirms a mock order', (
-    tester,
-  ) async {
+  testWidgets('purchase validates quantity and saves a ticket', (tester) async {
     await tester.pumpWidget(const EventHubApp());
     router.go('/events/1/buy');
     await tester.pumpAndSettle();
@@ -306,8 +306,18 @@ void main() {
     await tester.tap(find.text('Подтвердить заказ'));
     await tester.pumpAndSettle();
     expect(find.byType(EventDetailsScreen), findsOneWidget);
-    expect(find.textContaining('итого 360 MDL (демо)'), findsOneWidget);
+    expect(find.textContaining('итого 360 MDL'), findsOneWidget);
+    final tickets = tester
+        .element(find.byType(EventDetailsScreen))
+        .read<TicketsModel>()
+        .tickets;
+    expect(tickets, hasLength(3));
+    expect(tickets.last.eventId, 1);
+    expect(tickets.last.quantity, 2);
     expect(mockTickets, hasLength(2));
+    router.go('/tickets');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Удалить билет №103'), findsOneWidget);
   });
 
   testWidgets('tabs preserve their state and login stays outside the shell', (

@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/event.dart';
+import '../data/ticket.dart';
 import '../models/events_model.dart';
+import '../models/tickets_model.dart';
 import '../widgets/load_error_view.dart';
 
-/// Локальная форма заказа билетов для события из адреса.
+/// Форма покупки билетов для события из адреса.
 class PurchaseScreen extends StatefulWidget {
   const PurchaseScreen({super.key, required this.eventId});
 
@@ -20,6 +22,7 @@ class PurchaseScreen extends StatefulWidget {
 class _PurchaseScreenState extends State<PurchaseScreen> {
   final _formKey = GlobalKey<FormState>();
   final _quantityController = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -34,16 +37,28 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
     return null;
   }
 
-  void _submit(Event event) {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit(Event event) async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     final quantity = int.parse(_quantityController.text.trim());
+    setState(() => _isSubmitting = true);
+    final error = await context.read<TicketsModel>().add(
+      Ticket(id: 0, eventId: event.id, quantity: quantity),
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
     final total = event.price * quantity;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           'Заказ подтверждён: $quantity бил. на ${event.title}, '
-          'итого $total MDL (демо)',
+          'итого $total MDL',
         ),
       ),
     );
@@ -104,11 +119,15 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () => _submit(event),
-              child: const Text('Подтвердить заказ'),
+              onPressed: _isSubmitting ? null : () => _submit(event),
+              child: _isSubmitting
+                  ? const CircularProgressIndicator()
+                  : const Text('Подтвердить заказ'),
             ),
             const SizedBox(height: 8),
-            const Text('Демонстрационный заказ: список билетов не изменится.'),
+            const Text(
+              'После подтверждения билет появится в разделе «Мои билеты».',
+            ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => context.go('/tickets'),
