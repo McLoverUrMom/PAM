@@ -28,6 +28,18 @@ void initDb(String path) {
       created_at TEXT    NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS events (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL REFERENCES users (id),
+      title       TEXT    NOT NULL,
+      category    TEXT    NOT NULL,
+      venue       TEXT    NOT NULL,
+      date_label  TEXT    NOT NULL,
+      price       INTEGER NOT NULL CHECK (price >= 0),
+      description TEXT    NOT NULL,
+      created_at  TEXT    NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS files (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id    INTEGER NOT NULL REFERENCES users (id),

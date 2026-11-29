@@ -12,6 +12,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:server/auth.dart';
 import 'package:server/db.dart';
 import 'package:server/errors.dart';
+import 'package:server/events.dart';
 import 'package:server/files.dart';
 import 'package:server/notes.dart';
 
@@ -33,6 +34,11 @@ Future<void> main() async {
         ..get('/notes/<id>', requireAuth(getNote))
         ..put('/notes/<id>', requireAuth(updateNote))
         ..delete('/notes/<id>', requireAuth(deleteNote))
+        ..get('/events', requireAuth(listEvents))
+        ..post('/events', requireAuth(createEvent))
+        ..get('/events/<id>', requireAuth(getEvent))
+        ..put('/events/<id>', requireAuth(updateEvent))
+        ..delete('/events/<id>', requireAuth(deleteEvent))
         ..post('/files', requireAuth(uploadFile))
         ..get('/files/<id>', downloadFile);
 
