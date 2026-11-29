@@ -13,12 +13,23 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final formKey = GlobalKey<FormState>();
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
   late bool isRegistering;
 
   @override
   void initState() {
     super.initState();
     isRegistering = widget.initiallyRegistering;
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 
   String? validateEmail(String? value) {
@@ -72,12 +83,14 @@ class _AuthScreenState extends State<AuthScreen> {
                   children: [
                     if (isRegistering) ...[
                       TextFormField(
+                        controller: nameController,
                         decoration: const InputDecoration(
                           labelText: 'Имя',
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
                         validator: (value) =>
                             value == null || value.trim().isEmpty
                             ? 'Введите имя'
@@ -86,23 +99,27 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 16),
                     ],
                     TextFormField(
+                      controller: emailController,
                       decoration: const InputDecoration(
                         labelText: 'Электронная почта',
                         prefixIcon: Icon(Icons.mail_outline),
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       validator: validateEmail,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
+                      controller: passwordController,
                       decoration: const InputDecoration(
                         labelText: 'Пароль',
                         prefixIcon: Icon(Icons.lock_outline),
                         border: OutlineInputBorder(),
                       ),
                       obscureText: true,
+                      textInputAction: TextInputAction.done,
                       autofillHints: [
                         isRegistering
                             ? AutofillHints.newPassword

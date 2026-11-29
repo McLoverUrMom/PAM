@@ -26,19 +26,72 @@ void main() {
     expect(find.text('Введите адрес электронной почты'), findsOneWidget);
     expect(find.text('Введите пароль'), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'user@example.com',
+    final emailField = find.byType(TextFormField).at(0);
+    final passwordField = find.byType(TextFormField).at(1);
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(of: emailField, matching: find.byType(TextField)),
+          )
+          .keyboardType,
+      TextInputType.emailAddress,
     );
-    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: passwordField,
+              matching: find.byType(TextField),
+            ),
+          )
+          .obscureText,
+      isTrue,
+    );
+
+    await tester.enterText(emailField, 'wrong-address');
+    await tester.enterText(passwordField, '12345');
+    await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
+    await tester.pump();
+    expect(find.text('Введите корректный адрес'), findsOneWidget);
+    expect(
+      find.text('Пароль должен содержать минимум 6 символов'),
+      findsOneWidget,
+    );
+    expect(find.byType(AuthScreen), findsOneWidget);
+
+    await tester.enterText(emailField, 'user@example.com');
+    await tester.enterText(passwordField, 'secret123');
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri.path, '/events');
+    expect(router.canPop(), isFalse);
     expect(mockEvents, hasLength(8));
 
     final context = tester.element(find.text('EventHub'));
     expect(Theme.of(context).useMaterial3, isTrue);
+  });
+
+  testWidgets('registration requires a name and accepts valid demo data', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const EventHubApp());
+    router.go('/register');
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'new@example.com');
+    await tester.enterText(find.byType(TextFormField).at(2), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Зарегистрироваться'));
+    await tester.pump();
+    expect(find.text('Введите имя'), findsOneWidget);
+    expect(find.byType(AuthScreen), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Анна');
+    await tester.tap(find.widgetWithText(FilledButton, 'Зарегистрироваться'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/events');
+    expect(router.canPop(), isFalse);
   });
 
   testWidgets('all main screens have addresses', (tester) async {
