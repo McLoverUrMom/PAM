@@ -15,6 +15,7 @@ import 'package:server/errors.dart';
 import 'package:server/events.dart';
 import 'package:server/files.dart';
 import 'package:server/notes.dart';
+import 'package:server/tickets.dart';
 
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
@@ -39,6 +40,11 @@ Future<void> main() async {
         ..get('/events/<id>', requireAuth(getEvent))
         ..put('/events/<id>', requireAuth(updateEvent))
         ..delete('/events/<id>', requireAuth(deleteEvent))
+        ..get('/tickets', requireAuth(listTickets))
+        ..post('/tickets', requireAuth(createTicket))
+        ..get('/tickets/<id>', requireAuth(getTicket))
+        ..put('/tickets/<id>', requireAuth(updateTicket))
+        ..delete('/tickets/<id>', requireAuth(deleteTicket))
         ..post('/files', requireAuth(uploadFile))
         ..get('/files/<id>', downloadFile);
 

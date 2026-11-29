@@ -40,6 +40,14 @@ void initDb(String path) {
       created_at  TEXT    NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS tickets (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL REFERENCES users (id),
+      event_id   INTEGER NOT NULL REFERENCES events (id),
+      quantity   INTEGER NOT NULL CHECK (quantity > 0),
+      created_at TEXT    NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS files (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id    INTEGER NOT NULL REFERENCES users (id),

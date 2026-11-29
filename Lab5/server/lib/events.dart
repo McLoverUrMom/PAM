@@ -139,6 +139,8 @@ Future<Response> updateEvent(Request request) async {
 Future<Response> deleteEvent(Request request) async {
   final row = _find(currentUserId(request), request.params['id']);
   if (row == null) return notFound('Event not found');
+  db.execute('DELETE FROM tickets WHERE event_id = ? AND user_id = ?',
+      [row['id'], currentUserId(request)]);
   db.execute('DELETE FROM events WHERE id = ? AND user_id = ?',
       [row['id'], currentUserId(request)]);
   return Response(204);
