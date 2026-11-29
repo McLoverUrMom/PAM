@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/event_repository.dart';
+import '../data/auth_api.dart';
 import '../data/mock_event_repository.dart';
 import '../data/mock_ticket_repository.dart';
 import '../data/ticket_repository.dart';
@@ -51,6 +52,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (shouldLogout != true || !context.mounted) return;
+    await context.read<AuthApi>().logout();
+    if (!context.mounted) return;
     context.go('/login');
   }
 

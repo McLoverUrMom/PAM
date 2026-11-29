@@ -1,4 +1,6 @@
 import 'package:eventhub/data/mock_data.dart';
+import 'package:eventhub/data/auth_api.dart';
+import 'package:eventhub/data/token_store.dart';
 import 'package:eventhub/main.dart';
 import 'package:eventhub/models/tickets_model.dart';
 import 'package:eventhub/router.dart';
@@ -12,14 +14,31 @@ import 'package:eventhub/widgets/event_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+AuthApi demoAuthApi() => AuthApi(
+  baseUrl: 'http://localhost:8080',
+  tokens: TokenStore(),
+  client: MockClient(
+    (request) async => http.Response(
+      '{"token":"test-token","user":{"id":1}}',
+      request.url.path == '/auth/register' ? 201 : 200,
+    ),
+  ),
+);
 
 void main() {
-  setUp(() => router.go('/login'));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    router.go('/login');
+  });
 
   testWidgets('start at login and open events after valid input', (
     tester,
   ) async {
-    await tester.pumpWidget(const EventHubApp());
+    await tester.pumpWidget(EventHubApp(authApi: demoAuthApi()));
     expect(find.byType(AuthScreen), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
 
@@ -77,7 +96,7 @@ void main() {
   testWidgets('registration requires a name and accepts valid demo data', (
     tester,
   ) async {
-    await tester.pumpWidget(const EventHubApp());
+    await tester.pumpWidget(EventHubApp(authApi: demoAuthApi()));
     router.go('/register');
     await tester.pumpAndSettle();
 
@@ -94,6 +113,33 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri.path, '/events');
     expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('failed login stays on form and shows translated server error', (
+    tester,
+  ) async {
+    final auth = AuthApi(
+      baseUrl: 'http://localhost:8080',
+      tokens: TokenStore(),
+      client: MockClient(
+        (_) async => http.Response(
+          '{"error":{"code":"UNAUTHORIZED","message":"Invalid password"}}',
+          401,
+        ),
+      ),
+    );
+    await tester.pumpWidget(EventHubApp(authApi: auth));
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'user@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'wrong123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.text('Неверный email или пароль'), findsOneWidget);
+    expect(await TokenStore().read(), isNull);
   });
 
   testWidgets('all main screens have addresses', (tester) async {

@@ -1,26 +1,52 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/foundation.dart';
 
 import 'data/app_info.dart';
+import 'data/auth_api.dart';
 import 'data/event_repository.dart';
 import 'data/mock_event_repository.dart';
 import 'data/mock_ticket_repository.dart';
 import 'data/ticket_repository.dart';
+import 'data/token_store.dart';
 import 'models/events_model.dart';
 import 'models/saved_events_model.dart';
 import 'models/tickets_model.dart';
 import 'router.dart';
 
-void main() => runApp(const EventHubApp());
+String get apiBaseUrl {
+  const configured = String.fromEnvironment('API_BASE_URL');
+  if (configured.isNotEmpty) return configured;
+  return !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? 'http://10.0.2.2:8080'
+      : 'http://localhost:8080';
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final tokens = TokenStore();
+  if (await tokens.read() != null) router.go('/events');
+  runApp(
+    EventHubApp(
+      authApi: AuthApi(baseUrl: apiBaseUrl, tokens: tokens),
+    ),
+  );
+}
 
 /// Точка входа приложения и единая тема Material 3.
 class EventHubApp extends StatelessWidget {
-  const EventHubApp({super.key});
+  const EventHubApp({super.key, this.authApi});
+
+  final AuthApi? authApi;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<AuthApi>(
+          create: (_) =>
+              authApi ?? AuthApi(baseUrl: apiBaseUrl, tokens: TokenStore()),
+        ),
         Provider<EventRepository>(create: (_) => MockEventRepository()),
         Provider<TicketRepository>(create: (_) => MockTicketRepository()),
         ChangeNotifierProvider(

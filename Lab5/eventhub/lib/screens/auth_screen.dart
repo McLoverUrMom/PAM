@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
-/// Демонстрационная форма входа и регистрации без подключения к серверу.
+import '../data/auth_api.dart';
+import '../data/result.dart';
+
+/// Форма входа и регистрации через backend.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, this.initiallyRegistering = false});
 
@@ -17,6 +21,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   late bool isRegistering;
+  bool isBusy = false;
 
   @override
   void initState() {
@@ -47,10 +52,30 @@ class _AuthScreenState extends State<AuthScreen> {
     return null;
   }
 
-  void submit() {
+  Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    context.go('/events');
+    setState(() => isBusy = true);
+    final auth = context.read<AuthApi>();
+    final result = isRegistering
+        ? await auth.register(
+            emailController.text.trim(),
+            passwordController.text,
+            nameController.text.trim(),
+          )
+        : await auth.login(
+            emailController.text.trim(),
+            passwordController.text,
+          );
+    if (!mounted) return;
+    setState(() => isBusy = false);
+    switch (result) {
+      case Ok():
+        context.go('/events');
+      case Err(:final message):
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -81,6 +106,10 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (isBusy) ...[
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: 16),
+                    ],
                     if (isRegistering) ...[
                       TextFormField(
                         controller: nameController,
@@ -129,15 +158,18 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: submit,
+                      onPressed: isBusy ? null : submit,
                       child: Text(
                         isRegistering ? 'Зарегистрироваться' : 'Войти',
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () =>
-                          context.go(isRegistering ? '/login' : '/register'),
+                      onPressed: isBusy
+                          ? null
+                          : () => context.go(
+                              isRegistering ? '/login' : '/register',
+                            ),
                       child: Text(
                         isRegistering
                             ? 'Уже есть аккаунт? Войти'
