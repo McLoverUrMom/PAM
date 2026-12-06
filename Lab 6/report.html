@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отчёт по лабораторной работе № 6 — EventHub</title>
+  <style>
+    @page { size: A4; margin: 16mm 18mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #25212d; font: 10pt/1.42 Arial, sans-serif; }
+    h1, h2, h3 { color: #493575; break-after: avoid; }
+    h1 { font-size: 18pt; margin: 0 0 3mm; }
+    h2 { font-size: 12.5pt; margin: 5mm 0 2mm; }
+    h3 { font-size: 10.5pt; margin: 3mm 0 1mm; }
+    p { margin: 0 0 2.8mm; }
+    ul, ol { margin: 1mm 0 3mm; padding-left: 6mm; }
+    li { margin: 1mm 0; }
+    code { font: .92em Consolas, "Courier New", monospace; color: #4e397e; }
+    pre { white-space: pre-wrap; background: #f3eff9; border-left: 2mm solid #6750a4; padding: 2mm 3mm; margin: 2mm 0 3mm; font: 8.2pt/1.35 Consolas, monospace; }
+    table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 2mm 0 4mm; }
+    th, td { border: 1px solid #d9d3e3; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+    th { background: #f3eff9; }
+    tr { break-inside: avoid; }
+    .page { break-after: page; }
+    .page:last-child { break-after: auto; }
+    .eyebrow { color: #6750a4; text-transform: uppercase; letter-spacing: .08em; font-size: 8.5pt; font-weight: bold; margin-bottom: 1mm; }
+    .lead { background: #f3eff9; border-left: 2.5mm solid #6750a4; padding: 3mm 4mm; }
+    .note { color: #5c5268; font-size: 8.7pt; }
+    .footer { border-top: 1px solid #ddd6e8; padding-top: 2mm; margin-top: 5mm; color: #6c6475; font-size: 8pt; }
+    a { color: #493575; text-decoration: none; }
+    @media screen { body { max-width: 210mm; margin: auto; background: #eeeaf4; } .page { background: white; min-height: 297mm; padding: 16mm 18mm; margin: 8mm 0; box-shadow: 0 3px 12px #0002; } }
+  </style>
+</head>
+<body>
+  <section class="page">
+    <div class="eyebrow">Лабораторная работа № 6 · PAM · EventHub</div>
+    <h1>Итоговый проект: приложение для событий и билетов</h1>
+    <p class="lead"><b>Цель работы:</b> объединить результаты предыдущих лабораторных работ в готовое приложение, которое можно запустить локально и продемонстрировать: пользователь входит в систему, просматривает события, покупает билеты и управляет своими данными.</p>
+
+    <h2>1. Постановка задачи</h2>
+    <p>Темой проекта выбран EventHub. Итоговая версия включает Flutter-клиент, Dart/Shelf API и базу SQLite. Пользователь должен видеть актуальные данные после входа, находить события, открывать их подробности, создавать билеты и просматривать покупки. Для показа подготовлены данные и единая команда запуска.</p>
+    <p class="note">Отдельной методички с нумерованными заданиями ЛР № 6 в доступных материалах нет. Поэтому отчёт описывает фактически выполненный итоговый проект и проверенные сценарии, без приписывания методичке дополнительных требований.</p>
+
+    <h2>2. Состав проекта</h2>
+    <table>
+      <tr><th>Компонент</th><th>Реализация</th><th>Назначение</th></tr>
+      <tr><td><code>eventhub/</code></td><td>Flutter, Material 3, Provider, GoRouter</td><td>Экраны, навигация, модели состояния и HTTP-клиент</td></tr>
+      <tr><td><code>server/</code></td><td>Dart, Shelf, SQLite</td><td>Авторизация, хранение событий, билетов и изображений</td></tr>
+      <tr><td><code>start_demo.ps1</code></td><td>PowerShell</td><td>Запуск API, наполнение базы и открытие приложения в Chrome</td></tr>
+    </table>
+    <p>Структура продолжает предыдущие лабораторные: интерфейс и маршруты, модели и репозитории, затем подключение к backend. В рабочей конфигурации <code>EventHubApp</code> создаёт HTTP-репозитории; mock-реализации используются в тестах.</p>
+
+    <h2>3. Схема взаимодействия</h2>
+    <pre>Flutter-экран → модель состояния → HTTP-репозиторий → Shelf API → SQLite
+                         ↑                  JWT в заголовке запроса</pre>
+    <p>После успешного входа JWT сохраняется в <code>TokenStore</code>. Репозитории добавляют его в защищённые запросы. Сервер связывает события и билеты с пользователем; чужие записи не выдаются. Списки возвращаются с полями <code>items</code>, <code>page</code>, <code>limit</code> и <code>total</code>.</p>
+    <p class="footer">Основной код: <a href="eventhub/lib/main.dart">eventhub/lib/main.dart</a>, <a href="eventhub/lib/router.dart">eventhub/lib/router.dart</a>, <a href="server/bin/server.dart">server/bin/server.dart</a>.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Реализованные возможности</div>
+    <h2>4. Пользовательские сценарии</h2>
+    <table>
+      <tr><th>Сценарий</th><th>Что происходит в приложении</th></tr>
+      <tr><td>Вход и регистрация</td><td>Форма отправляет запрос к API; после входа открывается афиша. При выходе токен удаляется.</td></tr>
+      <tr><td>Афиша</td><td>События загружаются с сервера; доступны поиск по названию, категории и месту, локальный фильтр категорий и переход по страницам.</td></tr>
+      <tr><td>Событие</td><td>Показываются название, дата, место, цена и описание. Можно изменить название, сохранить событие, загрузить или заменить афишу.</td></tr>
+      <tr><td>Покупка</td><td>Форма проверяет количество от 1 до 10 и создаёт билет через API.</td></tr>
+      <tr><td>Мои билеты</td><td>Показываются дата, количество и сумма; доступны поиск по номеру события, страницы и удаление с подтверждением.</td></tr>
+      <tr><td>Ошибки</td><td>При неудачной загрузке показывается сообщение и действие для повторного запроса.</td></tr>
+    </table>
+
+    <h2>5. Данные билета вне текущей страницы афиши</h2>
+    <p>При пагинации событие, на которое куплен билет, может отсутствовать на текущей странице афиши. Для корректного отображения API билетов возвращает вместе с билетом <code>eventTitle</code>, <code>eventDateLabel</code> и <code>eventPrice</code>. Клиент разбирает эти поля, а <code>TicketCard</code> использует их, если связанное событие не загружено в текущую страницу.</p>
+    <p>В демонстрационной базе 22 события при размере страницы 20. Подготовленный билет связан с событием № 1, которого нет на первой странице (там события № 22–3). Проверка локального API подтвердила, что билет содержит название «Вечер живой музыки», дату и цену. Виджетный тест проверяет отображение названия, даты и итоговой суммы при <code>event: null</code>.</p>
+
+    <h2>6. Демонстрационные данные</h2>
+    <p><code>seed_demo.dart</code> создаёт пользователя, 22 события разных категорий и билет на первое событие. Повторный запуск не дублирует исходные записи. Это позволяет показать поиск, переход между страницами и работу билетов сразу после запуска.</p>
+    <p class="footer">Код: <a href="server/lib/tickets.dart">server/lib/tickets.dart</a>, <a href="eventhub/lib/data/http_ticket_repository.dart">eventhub/lib/data/http_ticket_repository.dart</a>, <a href="eventhub/lib/widgets/ticket_card.dart">eventhub/lib/widgets/ticket_card.dart</a>, <a href="eventhub/test/ticket_card_test.dart">eventhub/test/ticket_card_test.dart</a>, <a href="server/bin/seed_demo.dart">server/bin/seed_demo.dart</a>.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Запуск и проверка</div>
+    <h2>7. Порядок демонстрации</h2>
+    <p>Из каталога <code>Lab6</code> выполняется одна команда:</p>
+    <pre>powershell -NoProfile -ExecutionPolicy Bypass -File .\start_demo.ps1</pre>
+    <p>Скрипт запускает API на <code>127.0.0.1:8096</code>, проверяет его готовность, наполняет базу и открывает Flutter-клиент в Chrome. Для входа используется демонстрационная учётная запись <code>demo@eventhub.test</code>. Пароль и полный сценарий показа приведены в <code>README.md</code> и <code>DEMO.md</code> проекта.</p>
+    <p>Во время показа следует выполнить вход, поиск события, переход на вторую страницу, открытие карточки, покупку билета, просмотр раздела «Мои билеты», создание события и выход из аккаунта.</p>
+
+    <h2>8. Результаты проверки</h2>
+    <table>
+      <tr><th>Проверка</th><th>Результат</th></tr>
+      <tr><td><code>flutter test --no-pub</code></td><td>36 тестов прошли</td></tr>
+      <tr><td><code>flutter analyze --no-pub</code></td><td>Замечаний нет</td></tr>
+      <tr><td><code>dart analyze</code> для сервера</td><td>Замечаний нет</td></tr>
+      <tr><td><code>flutter build web --no-pub</code></td><td>Web-сборка создана</td></tr>
+      <tr><td><code>start_demo.ps1 -PrepareOnly</code></td><td>Сервер запустился, демонстрационные данные подготовлены</td></tr>
+      <tr><td>Вход и запросы <code>GET /events</code>, <code>GET /tickets</code></td><td>API вернул 22 события и сведения о билете на событие № 1</td></tr>
+    </table>
+
+    <h2>9. Вывод</h2>
+    <p>Итоговая версия объединяет клиент, сервер и базу данных в работающее приложение для локальной демонстрации. Основные действия пользователя — вход, поиск события, покупка и просмотр билетов — выполняются через API. Тесты и анализ кода завершились без ошибок; сценарий запуска позволяет подготовить проект к показу без ручного заполнения данных.</p>
+    <p class="note">Проект учебный: сервер настроен для локального запуска, а сохранённые события существуют в состоянии текущего сеанса. Официальный комплект <code>conformance/</code> в предоставленных материалах отсутствует, поэтому проверка им не заявляется.</p>
+    <p class="footer">Запуск и показ: <a href="README.md">README.md</a>, <a href="DEMO.md">DEMO.md</a>. Дата проверки: 06.12.2026.</p>
+  </section>
+</body>
+</html>
