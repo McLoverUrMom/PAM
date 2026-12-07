@@ -17,15 +17,15 @@ EventHub — приложение для просмотра событий и р
 
 ## Быстрый запуск на этом компьютере
 
-Требуются Flutter SDK, Chrome и PowerShell. Скрипт использует Flutter SDK по пути `D:\VScode\FlutterSDK\flutter`. Если SDK установлен в другом месте, измените переменные `$flutter` и `$dart` в [`start_demo.ps1`](./start_demo.ps1). При первом запуске с интернетом установите зависимости командами `flutter pub get` в `eventhub/` и `dart pub get` в `server/`. На этом компьютере зависимости уже установлены.
+Требуются Flutter SDK, Chrome или Edge и PowerShell. Скрипт использует Flutter SDK по пути `D:\VScode\FlutterSDK\flutter`. Если SDK установлен в другом месте, измените переменные `$flutter` и `$dart` в [`start_demo.ps1`](./start_demo.ps1). При первом запуске с интернетом установите зависимости командами `flutter pub get` в `eventhub/` и `dart pub get` в `server/`. На этом компьютере зависимости уже установлены.
 
-В PowerShell из папки `Lab6` запустите:
+В PowerShell из папки `Lab 6` запустите:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\start_demo.ps1
 ```
 
-Скрипт поднимет API на `http://127.0.0.1:8096`, создаст демонстрационные данные и откроет Flutter-приложение в Chrome. При выходе из Flutter (`q` в окне PowerShell) сервер остановится. Демонстрационные данные создаются повторно без дублирования; база `server/app.db` сохраняется локально.
+Скрипт поднимет API на `http://127.0.0.1:8096`, создаст демонстрационные данные и запустит Flutter-приложение на `http://127.0.0.1:8097`. Когда Flutter сообщит, что сервер запущен, откройте этот адрес в Chrome или Edge. При выходе из Flutter (`q` в окне PowerShell) API остановится. Демонстрационные данные создаются повторно без дублирования; база `server/app.db` сохраняется локально.
 
 **Демонстрационный вход:** `demo@eventhub.test` / `Demo12345!`.
 
@@ -47,10 +47,10 @@ dart run bin/server.dart
 Во втором терминале из `eventhub/`:
 
 ```powershell
-flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8096
+flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8097 --dart-define=API_BASE_URL=http://127.0.0.1:8096
 ```
 
-Для Android-эмулятора адрес API обычно `http://10.0.2.2:8096`; для телефона укажите IP компьютера в локальной сети. Backend и клиент должны использовать один и тот же порт. Скрипт быстрого запуска уже задаёт нужные параметры.
+Откройте `http://127.0.0.1:8097` в Chrome или Edge. Для Android-эмулятора адрес API обычно `http://10.0.2.2:8096`; для телефона укажите IP компьютера в локальной сети. Backend и клиент должны использовать один и тот же порт API. Скрипт быстрого запуска уже задаёт нужные параметры.
 
 ## Проверка проекта
 

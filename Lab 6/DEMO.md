@@ -2,8 +2,8 @@
 
 ## Перед показом
 
-1. Запустите из папки `Lab6` команду `powershell -NoProfile -ExecutionPolicy Bypass -File .\start_demo.ps1`.
-2. Дождитесь строки «Демо готово» и открытия Chrome.
+1. Запустите из папки `Lab 6` команду `powershell -NoProfile -ExecutionPolicy Bypass -File .\start_demo.ps1`.
+2. Дождитесь строки «Демо готово» и сообщения Flutter о запуске сервера, затем откройте `http://127.0.0.1:8097` в Chrome или Edge.
 3. Войдите как `demo@eventhub.test` с паролем `Demo12345!`.
 
 ## Сценарий на 5 минут

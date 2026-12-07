@@ -56,8 +56,9 @@ try {
         $env:GIT_CONFIG_VALUE_0 = 'D:/VScode/FlutterSDK/flutter'
         Push-Location $app
         try {
-            Write-Host 'Открываю EventHub в Chrome. Для завершения нажмите q в этом окне.'
-            & $flutter run -d chrome --no-pub --dart-define="API_BASE_URL=$baseUrl"
+            Write-Host 'Откройте http://127.0.0.1:8097 в Chrome или Edge, когда Flutter сообщит, что сервер запущен.'
+            Write-Host 'Для завершения нажмите q в этом окне.'
+            & $flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8097 --no-pub --dart-define="API_BASE_URL=$baseUrl"
         } finally {
             Pop-Location
         }
